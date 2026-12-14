@@ -1350,8 +1350,8 @@
           <div style="display:flex; align-items:center; gap:11px;">
             <div id="rem-icon-slot" class="clay-badge" style="background:#E8EEFA;"></div>
             <div>
-              <h2 style="font-family:var(--font-round); font-size:16.5px; font-weight:800;">Rappels d'arrosage</h2>
-              <p style="font-size:12px; font-weight:600; color:var(--forest-muted);">Arrose en un geste ou ajuste l'intervalle.</p>
+              <h2 style="font-family:var(--font-round); font-size:16.5px; font-weight:800;">Rappels d'entretien</h2>
+              <p style="font-size:12px; font-weight:600; color:var(--forest-muted);">Arrose ou rempote tes plantes en un geste.</p>
             </div>
           </div>
           <button type="button" class="glass-pill" data-action="enable-notifs" style="padding:7px 11px; border-radius:999px; font-size:11px; font-weight:800;">
@@ -1370,6 +1370,12 @@
           <span id="rem-up-count" style="font-size:12px; font-weight:800; color:var(--forest-muted);">0</span>
         </div>
         <div id="rem-up-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+        <div class="row-between" style="margin-top:6px;">
+          <span class="pill-title-forest" style="font-size:12px; padding:5px 14px; background:#8C5843;">🪴 Suivi & rappel de rempotage</span>
+          <span id="rem-repot-count" style="font-size:12px; font-weight:800; color:#8C5843;">0</span>
+        </div>
+        <div id="rem-repot-list" style="display:flex; flex-direction:column; gap:10px;"></div>
       </section>
 
       <!-- ================================================================= -->
@@ -1649,6 +1655,16 @@
                     <div id="ico-repot" class="clay-badge"></div>
                     <div class="pastel-tile-lbl">Rempotage</div>
                     <div id="ps-repot-txt" class="pastel-tile-val">Tous les 24 mois</div>
+                    <div id="ps-repot-meta" style="display:flex; flex-direction:column; align-items:center; gap:5px; margin-top:2px; width:100%;">
+                      <span id="ps-repot-status" style="font-size:10.5px; font-weight:800; color:#8C5843;">Dans 12 mois</span>
+                      <div style="display:flex; align-items:center; justify-content:center; gap:5px; flex-wrap:wrap;">
+                        <button type="button" data-action="sheet-repot" style="padding:4px 10px; border-radius:999px; background:#FFFFFF; border:1px solid rgba(140,88,67,0.22); font-size:10.5px; font-weight:800; color:#6E4332;">🪴 Rempoter</button>
+                        <label title="Modifier la date du dernier rempotage" style="padding:4px 8px; border-radius:999px; background:rgba(255,255,255,0.85); border:1px solid rgba(140,88,67,0.18); font-size:10.5px; font-weight:800; color:#6E4332; cursor:pointer;">
+                          📅
+                          <input type="date" id="ps-repot-date" style="position:absolute; opacity:0; width:1px; height:1px; pointer-events:none;" />
+                        </label>
+                      </div>
+                    </div>
                   </div>
                   <div class="pastel-tile" style="background:#E4EEF7;">
                     <div id="ico-prune" class="clay-badge"></div>
@@ -2247,7 +2263,9 @@
           wateringDays: 5,
           lastWateredAt: Date.now() - 5.2 * DAY_MS,
           fertilizeText: 'Tous les 21 jours',
+          repotMonths: 24,
           repotText: 'Tous les 24 mois',
+          lastRepottedAt: Date.now() - 24.3 * 30.4375 * DAY_MS,
           pruningMonths: [2, 3, 4, 5, 6, 7, 8, 9],
           aboutText: 'Le Ficus microcarpa, souvent vendu sous le nom de « ficus ginseng » pour sa base de tronc renflée, est une plante tropicale élégante originaire d’Asie. Il apprécie une lumière vive mais indirecte et une humidité ambiante correcte. Son feuillage persistant, petit, ovale et brillant, le rend idéal pour apporter une touche zen.',
           tips: [
@@ -2277,7 +2295,9 @@
           wateringDays: 7,
           lastWateredAt: Date.now() - 2.1 * DAY_MS,
           fertilizeText: 'Tous les 14 jours',
+          repotMonths: 18,
           repotText: 'Tous les 18 mois',
+          lastRepottedAt: Date.now() - 6 * 30.4375 * DAY_MS,
           pruningMonths: [3, 4, 5, 6, 7],
           aboutText: 'Originaire des forêts tropicales d’Amérique centrale, la Monstera deliciosa est célèbre pour ses grandes feuilles découpées en cœur. Ses perforations naturelles laissent passer la lumière et l’air.',
           tips: [
@@ -2307,7 +2327,9 @@
           wateringDays: 6,
           lastWateredAt: Date.now() - 1.2 * DAY_MS,
           fertilizeText: 'Tous les 28 jours',
+          repotMonths: 12,
           repotText: 'Tous les 12 mois',
+          lastRepottedAt: Date.now() - 4 * 30.4375 * DAY_MS,
           pruningMonths: [2, 3, 4, 5],
           aboutText: 'Le Pilea peperomioides séduit par ses feuilles rondes d’un vert tendre portées par de fins pétioles. Il produit régulièrement de petits rejets faciles à bouturer.',
           tips: [
@@ -2592,6 +2614,18 @@
           setupIosPwaAssets();
 
           this.plants = this.loadJSON('flora_v4_plants', INITIAL_PLANTS);
+          let migratedRepot = false;
+          this.plants.forEach(p => {
+            if (!p.repotMonths) {
+              p.repotMonths = this.getRepotMonths(p);
+              migratedRepot = true;
+            }
+            if (!p.lastRepottedAt) {
+              p.lastRepottedAt = Date.now();
+              migratedRepot = true;
+            }
+          });
+          if (migratedRepot) this.saveJSON('flora_v4_plants', this.plants);
           this.logs = this.loadJSON('flora_v4_logs', []);
           this.customRooms = this.loadJSON('flora_v4_rooms', []);
           this.academy = this.loadJSON('flora_v4_acad', { readIds: [], xp: 0 });
@@ -2697,6 +2731,13 @@
               this.waterPlant(btn.dataset.id, false);
             } else if (act === 'adj-days') {
               this.adjustDays(btn.dataset.id, Number(btn.dataset.delta) || 0);
+            } else if (act === 'repot-one') {
+              e.stopPropagation();
+              this.repotPlant(btn.dataset.id, false);
+            } else if (act === 'adj-repot-months') {
+              this.adjustRepotMonths(btn.dataset.id, Number(btn.dataset.delta) || 0);
+            } else if (act === 'sheet-repot') {
+              if (this.activePlant && !this.activeIsScan) this.repotPlant(this.activePlant.id, true);
             } else if (act === 'enable-notifs') {
               this.toast('Rappels d’arrosage actifs 🔔💧');
             } else if (act === 'open-camera') {
@@ -2818,6 +2859,11 @@
           });
 
           document.getElementById('garden-search').addEventListener('input', () => this.renderGarden());
+          document.getElementById('ps-repot-date').addEventListener('change', (e) => {
+            if (!this.activePlant || this.activeIsScan || !e.target.value) return;
+            const picked = new Date(e.target.value + 'T12:00:00').getTime();
+            if (!isNaN(picked)) this.setRepotDate(this.activePlant.id, picked);
+          });
           document.getElementById('ps-room-input').addEventListener('keydown', (e) => {
             if (e.key === 'Enter') { e.preventDefault(); this.addRoomFromInput(); }
           });
@@ -2961,6 +3007,76 @@
           this.renderAll();
         },
 
+        getRepotMonths(p) {
+          if (p && Number(p.repotMonths) > 0) return Math.max(3, Math.min(60, Number(p.repotMonths)));
+          const txt = String((p && p.repotText) || '');
+          const m = txt.match(/(\d+)/);
+          if (m) {
+            const n = Number(m[1]);
+            if (/an/i.test(txt)) return Math.max(3, Math.min(60, n * 12));
+            return Math.max(3, Math.min(60, n));
+          }
+          return 24;
+        },
+
+        getRepotState(p) {
+          const months = this.getRepotMonths(p);
+          const last = p.lastRepottedAt || Date.now();
+          const nextDate = new Date(last);
+          nextDate.setMonth(nextDate.getMonth() + months);
+          const daysLeft = Math.ceil((nextDate.getTime() - Date.now()) / DAY_MS);
+          const due = daysLeft <= 0;
+          let label;
+          if (daysLeft < -45) label = `En retard (${Math.round(Math.abs(daysLeft) / 30.4375)} mois)`;
+          else if (daysLeft < 0) label = `En retard (${Math.abs(daysLeft)} j)`;
+          else if (daysLeft === 0) label = "Aujourd'hui 🪴";
+          else if (daysLeft < 45) label = `Dans ${daysLeft} j`;
+          else label = `Dans ${Math.round(daysLeft / 30.4375)} mois`;
+          const lastFormatted = new Date(last).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+          return { months, daysLeft, due, label, lastFormatted };
+        },
+
+        repotPlant(id, fromSheet) {
+          const idx = this.plants.findIndex(x => x.id === id);
+          if (idx === -1) return;
+          const months = this.getRepotMonths(this.plants[idx]);
+          this.plants[idx].repotMonths = months;
+          this.plants[idx].repotText = `Tous les ${months} mois`;
+          this.plants[idx].lastRepottedAt = Date.now();
+          this.saveJSON('flora_v4_plants', this.plants);
+          this.triggerWaterCelebration();
+          this.toast(`${this.plants[idx].commonName} rempotée ! Prochain rappel dans ${months} mois 🪴✨`);
+          this.renderAll();
+          if (fromSheet && this.activePlant && this.activePlant.id === id) {
+            this.activePlant.lastRepottedAt = this.plants[idx].lastRepottedAt;
+            this.refreshSheetRepotUI();
+          }
+        },
+
+        setRepotDate(id, timestamp) {
+          const idx = this.plants.findIndex(x => x.id === id);
+          if (idx === -1) return;
+          this.plants[idx].lastRepottedAt = timestamp;
+          this.saveJSON('flora_v4_plants', this.plants);
+          this.renderAll();
+          if (this.activePlant && this.activePlant.id === id) {
+            this.activePlant.lastRepottedAt = timestamp;
+            this.refreshSheetRepotUI();
+          }
+          this.toast('Date de rempotage mise à jour 📅🪴');
+        },
+
+        adjustRepotMonths(id, delta) {
+          const idx = this.plants.findIndex(x => x.id === id);
+          if (idx === -1) return;
+          const cur = this.getRepotMonths(this.plants[idx]);
+          const val = Math.max(3, Math.min(60, cur + delta));
+          this.plants[idx].repotMonths = val;
+          this.plants[idx].repotText = `Tous les ${val} mois`;
+          this.saveJSON('flora_v4_plants', this.plants);
+          this.renderAll();
+        },
+
         renderAll() {
           const xp = this.academy.xp || 0;
           const lvl = Math.floor(xp / 250) + 1;
@@ -2980,9 +3096,10 @@
           const grid = document.getElementById('garden-grid');
           const query = (document.getElementById('garden-search')?.value || '').toLowerCase().trim();
 
-          let due = 0, warn = 0;
+          let due = 0, dueRepot = 0, warn = 0;
           this.plants.forEach(p => {
             if (this.getWaterState(p).due) due++;
+            if (this.getRepotState(p).due) dueRepot++;
             if (p.healthStatus === 'warning') warn++;
           });
 
@@ -2991,11 +3108,14 @@
           document.getElementById('st-alert').textContent = String(warn);
           document.getElementById('garden-headline').textContent = due > 0
             ? `${due} plante${due > 1 ? 's' : ''} attend${due > 1 ? 'ent' : ''} son arrosage 💧`
+            : dueRepot > 0
+            ? `${dueRepot} plante${dueRepot > 1 ? 's' : ''} à rempoter 🪴`
             : 'Ton jardin rayonne de vie !';
 
+          const totalAlerts = due + dueRepot;
           const badge = document.getElementById('nav-rem-badge');
-          if (due > 0) {
-            badge.textContent = String(due);
+          if (totalAlerts > 0) {
+            badge.textContent = String(totalAlerts);
             badge.classList.remove('hidden');
           } else {
             badge.classList.add('hidden');
@@ -3111,6 +3231,34 @@
           document.getElementById('rem-up-list').innerHTML = upList.length
             ? upList.map(x => cardHtml(x, false)).join('')
             : `<div class="glass-card" style="border-radius:20px; padding:14px; text-align:center; font-size:12.5px; font-weight:700; color:var(--forest-muted);">Aucun autre arrosage prévu.</div>`;
+
+          const repotList = this.plants.map(p => ({ p, r: this.getRepotState(p) }));
+          repotList.sort((a, b) => a.r.daysLeft - b.r.daysLeft);
+          const repotDueCount = repotList.filter(x => x.r.due).length;
+          document.getElementById('rem-repot-count').textContent = repotDueCount > 0 ? `${repotDueCount} à faire` : `${repotList.length}`;
+
+          document.getElementById('rem-repot-list').innerHTML = repotList.length
+            ? repotList.map(({ p, r }) => `
+              <div class="glass-card" style="border-radius:22px; padding:12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                <div style="display:flex; align-items:center; gap:10px; min-width:0; cursor:pointer;" data-action="open-plant" data-id="${p.id}">
+                  <img src="${p.imageUrl}" alt="" style="width:46px; height:46px; border-radius:14px; object-fit:cover; flex-shrink:0;" />
+                  <div style="min-width:0;">
+                    <div style="font-family:var(--font-round); font-size:14.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.commonName}</div>
+                    <div style="font-size:11.5px; font-weight:800; color:${r.due ? '#B8336A' : '#8C5843'};">${r.label}</div>
+                    <div style="font-size:10.5px; font-weight:700; color:var(--forest-muted);">Dernier : ${r.lastFormatted}</div>
+                    <div style="display:inline-flex; align-items:center; gap:6px; margin-top:4px; background:rgba(255,255,255,0.88); padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800;">
+                      <button type="button" data-action="adj-repot-months" data-id="${p.id}" data-delta="-3" style="padding:0 4px;">−</button>
+                      <span>Tous les ${r.months} mois</span>
+                      <button type="button" data-action="adj-repot-months" data-id="${p.id}" data-delta="3" style="padding:0 4px;">+</button>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" class="${r.due ? 'btn-flora' : 'btn-soft'}" data-action="repot-one" data-id="${p.id}" style="width:auto; padding:9px 13px; font-size:12px;">
+                  🪴 Rempoter
+                </button>
+              </div>
+            `).join('')
+            : `<div class="glass-card" style="border-radius:20px; padding:14px; text-align:center; font-size:12.5px; font-weight:700; color:var(--forest-muted);">Aucune plante dans ton jardin.</div>`;
         },
 
         // =====================================================================
@@ -3137,7 +3285,7 @@
 
           document.getElementById('ps-water-txt').textContent = `Tous les ${p.wateringDays} jours`;
           document.getElementById('ps-fert-txt').textContent = p.fertilizeText || 'Tous les 21 jours';
-          document.getElementById('ps-repot-txt').textContent = p.repotText || 'Tous les 24 mois';
+          this.refreshSheetRepotUI();
 
           const letters = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
           const nowM = new Date().getMonth();
@@ -3313,9 +3461,39 @@
           }
         },
 
+        refreshSheetRepotUI() {
+          const p = this.activePlant;
+          if (!p) return;
+          const months = this.getRepotMonths(p);
+          document.getElementById('ps-repot-txt').textContent = `Tous les ${months} mois`;
+          const metaBox = document.getElementById('ps-repot-meta');
+          if (this.activeIsScan) {
+            metaBox.classList.add('hidden');
+            return;
+          }
+          metaBox.classList.remove('hidden');
+          const r = this.getRepotState(p);
+          const statusEl = document.getElementById('ps-repot-status');
+          statusEl.textContent = `${r.label} · ${r.lastFormatted}`;
+          statusEl.style.color = r.due ? '#B8336A' : '#8C5843';
+          const dateInput = document.getElementById('ps-repot-date');
+          if (dateInput) {
+            const d = new Date(p.lastRepottedAt || Date.now());
+            dateInput.value = d.toISOString().slice(0, 10);
+          }
+        },
+
         saveScanToGarden() {
           if (!this.activePlant) return;
-          const item = { ...this.activePlant, id: 'p-' + Date.now(), lastWateredAt: Date.now() };
+          const months = this.getRepotMonths(this.activePlant);
+          const item = {
+            ...this.activePlant,
+            id: 'p-' + Date.now(),
+            lastWateredAt: Date.now(),
+            repotMonths: months,
+            repotText: `Tous les ${months} mois`,
+            lastRepottedAt: Date.now()
+          };
           this.plants.unshift(item);
           this.saveJSON('flora_v4_plants', this.plants);
           document.getElementById('plant-sheet').classList.remove('open');
