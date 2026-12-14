@@ -2167,83 +2167,225 @@
       }
 
       // =========================================================================
-      // 4. ROUTEUR IA MULTIMODAL (VERTEX AI EXPRESS AQ. + AI STUDIO AIzaSy)
+      // 4. ROUTEUR IA MULTIMODAL (CACHE ROUTE + TIMEOUT + SCHÉMA JSON + RETRY)
       // =========================================================================
-      // Modèles à essayer dans l'ordre (les anciens gemini-2.0-* sont arrêtés).
-      // Si Google en retire un, il suffit de modifier cette liste.
-      const GEMINI_MODELS = ['gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-2.5-flash'];
+      const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
 
-      async function callGeminiVision(prompt, base64Image = null, mimeType = 'image/jpeg') {
+      const PLANT_SCAN_SCHEMA = {
+        type: 'OBJECT',
+        properties: {
+          commonName: { type: 'STRING' },
+          scientificName: { type: 'STRING' },
+          environment: { type: 'STRING' },
+          difficulty: { type: 'STRING' },
+          family: { type: 'STRING' },
+          healthStatus: { type: 'STRING' },
+          healthLabel: { type: 'STRING' },
+          wateringDays: { type: 'INTEGER' },
+          fertilizeText: { type: 'STRING' },
+          repotMonths: { type: 'INTEGER' },
+          repotText: { type: 'STRING' },
+          pruningMonths: { type: 'ARRAY', items: { type: 'INTEGER' } },
+          aboutText: { type: 'STRING' },
+          tips: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                title: { type: 'STRING' },
+                text: { type: 'STRING' }
+              },
+              required: ['title', 'text']
+            }
+          },
+          lightText: { type: 'STRING' },
+          tempText: { type: 'STRING' },
+          humidText: { type: 'STRING' },
+          toxicPets: { type: 'BOOLEAN' },
+          toxicHumans: { type: 'BOOLEAN' },
+          varieties: { type: 'ARRAY', items: { type: 'STRING' } }
+        },
+        required: [
+          'commonName', 'scientificName', 'environment', 'difficulty', 'family',
+          'healthStatus', 'healthLabel', 'wateringDays', 'fertilizeText',
+          'repotMonths', 'repotText', 'pruningMonths', 'aboutText', 'tips',
+          'lightText', 'tempText', 'humidText', 'toxicPets', 'toxicHumans', 'varieties'
+        ]
+      };
+
+      const DOCTOR_DIAG_SCHEMA = {
+        type: 'OBJECT',
+        properties: {
+          badge: { type: 'STRING' },
+          observation: { type: 'STRING' },
+          cause: { type: 'STRING' },
+          plan: { type: 'ARRAY', items: { type: 'STRING' } },
+          prevention: { type: 'STRING' },
+          suggestedDays: { type: 'INTEGER' }
+        },
+        required: ['badge', 'observation', 'cause', 'plan', 'prevention', 'suggestedDays']
+      };
+
+      const API_TEST_SCHEMA = {
+        type: 'OBJECT',
+        properties: {
+          ok: { type: 'BOOLEAN' },
+          message: { type: 'STRING' }
+        },
+        required: ['ok', 'message']
+      };
+
+      function formatApiErrorFr(status, rawMsg, label) {
+        if (status === 400 || status === 401 || status === 403) {
+          return `Clé API refusée par ${label} (vérifie la clé dans Réglages).`;
+        }
+        if (status === 404) {
+          return `Modèle IA temporairement indisponible sur ${label}.`;
+        }
+        if (status === 429) {
+          return 'Trop de requêtes : patiente quelques secondes et réessaie.';
+        }
+        if (status >= 500) {
+          return 'Les serveurs Google IA sont momentanément surchargés.';
+        }
+        return `${label} (HTTP ${status}) : ${String(rawMsg || '').slice(0, 110)}`;
+      }
+
+      async function fetchWithTimeout(url, options, timeoutMs = 22000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+          return await fetch(url, { ...options, signal: controller.signal });
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            throw new Error(`Délai dépassé (${Math.round(timeoutMs / 1000)} s) — connexion trop lente.`);
+          }
+          throw new Error('Connexion impossible (réseau coupé ou clé restreinte).');
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function callGeminiVision(prompt, base64Image = null, mimeType = 'image/jpeg', options = {}) {
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          throw new Error('Tu es hors ligne — active internet pour utiliser l’IA.');
+        }
+
         const customKey = (SafeStorage.getItem('flora_v4_key') || '').trim();
         const apiKey = customKey || DEFAULT_GEMINI_API_KEY;
         if (!apiKey) {
-          throw new Error('Aucune clé API : ajoute-la dans Réglages.');
+          throw new Error('Aucune clé API : ajoute-la dans Réglages ⚙️');
         }
         const encodedKey = encodeURIComponent(apiKey);
+        const keySig = apiKey.slice(0, 8) + ':' + apiKey.length;
 
         const parts = [{ text: prompt }];
         if (base64Image) {
           parts.push({ inlineData: { mimeType, data: base64Image } });
         }
 
+        const generationConfig = {
+          responseMimeType: 'application/json',
+          temperature: typeof options.temperature === 'number' ? options.temperature : 0.3
+        };
+        if (options.responseSchema) {
+          generationConfig.responseSchema = options.responseSchema;
+        }
+
         const payload = {
           contents: [{ role: 'user', parts }],
-          generationConfig: { responseMimeType: 'application/json' }
+          generationConfig
         };
+        if (options.systemInstruction) {
+          payload.systemInstruction = { parts: [{ text: options.systemInstruction }] };
+        }
 
-        // Google AI Studio ne délivre plus que des clés "AQ." : elles s'utilisent avec le service
-        // Gemini API (en-tête x-goog-api-key). Les clés Vertex AI Express ont le même préfixe,
-        // donc pour "AQ." on essaie d'abord Gemini API, puis Vertex en secours.
         const GL = 'https://generativelanguage.googleapis.com/v1beta/models';
         const VX = 'https://aiplatform.googleapis.com/v1/publishers/google/models';
         const bases = apiKey.startsWith('AQ.') ? [GL, VX] : [GL];
 
-        const errors = [];
+        // Construire la file (service, modèle) en plaçant en tête la route déjà validée en cache
+        const candidates = [];
+        let cached = null;
+        try {
+          const rawCache = SafeStorage.getItem('flora_v4_api_route');
+          if (rawCache) {
+            const parsedCache = JSON.parse(rawCache);
+            if (parsedCache && parsedCache.keySig === keySig) cached = parsedCache;
+          }
+        } catch (_) {}
+
+        if (cached && cached.base && cached.model) {
+          candidates.push({ base: cached.base, model: cached.model });
+        }
         for (const base of bases) {
-          const isVertex = base === VX;
-          const label = isVertex ? 'Vertex' : 'Gemini API';
           for (const model of GEMINI_MODELS) {
-            let resp;
-            try {
-              resp = await fetch(
-                isVertex ? `${base}/${model}:generateContent?key=${encodedKey}` : `${base}/${model}:generateContent`,
-                {
-                  method: 'POST',
-                  headers: isVertex
-                    ? { 'Content-Type': 'application/json' }
-                    : { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-                  body: JSON.stringify(payload)
-                }
-              );
-            } catch (e) {
-              // fetch bloqué : réseau, CORS ou restriction de la clé (référent / domaine)
-              throw new Error('Requête bloquée (réseau, CORS ou restriction de la clé).');
+            if (!candidates.some(c => c.base === base && c.model === model)) {
+              candidates.push({ base, model });
             }
-
-            if (!resp.ok) {
-              const errTxt = await resp.text().catch(() => '');
-              let msg = errTxt;
-              try { msg = JSON.parse(errTxt).error.message || errTxt; } catch (_) {}
-              const line = `${label} · ${model} → HTTP ${resp.status} : ${String(msg).slice(0, 140)}`;
-              errors.push(line);
-              if (resp.status === 404) continue;                   // modèle introuvable → modèle suivant
-              if ([400, 401, 403].includes(resp.status)) break;    // clé refusée par ce service → service suivant
-              throw new Error(line);                               // 429 (quota), 5xx…
-            }
-
-            const data = await resp.json();
-            const respParts = data?.candidates?.[0]?.content?.parts || [];
-            const rawText = respParts.filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
-            if (!rawText) {
-              const reason = data?.promptFeedback?.blockReason || data?.candidates?.[0]?.finishReason || 'inconnue';
-              throw new Error(`${model} → réponse vide (raison : ${reason})`);
-            }
-
-            const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-            return JSON.parse(cleanJson);
           }
         }
-        throw new Error(errors.slice(0, 2).join(' | ') || 'Aucun modèle disponible.');
+
+        const skippedBases = new Set();
+        let lastErrorMsg = 'Aucun modèle IA disponible.';
+
+        for (const { base, model } of candidates) {
+          if (skippedBases.has(base)) continue;
+          const isVertex = base === VX;
+          const label = isVertex ? 'Vertex AI' : 'Gemini API';
+          const url = isVertex
+            ? `${base}/${model}:generateContent?key=${encodedKey}`
+            : `${base}/${model}:generateContent`;
+          const headers = isVertex
+            ? { 'Content-Type': 'application/json' }
+            : { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey };
+
+          // 1 tentative + 1 retry automatique après 1,5 s si 429 ou 5xx
+          let resp = null;
+          for (let attempt = 0; attempt < 2; attempt++) {
+            resp = await fetchWithTimeout(
+              url,
+              { method: 'POST', headers, body: JSON.stringify(payload) },
+              options.timeoutMs || 22000
+            );
+            if (resp.ok || ![429, 500, 502, 503, 504].includes(resp.status) || attempt === 1) {
+              break;
+            }
+            await new Promise(r => setTimeout(r, 1500));
+          }
+
+          if (!resp.ok) {
+            const errTxt = await resp.text().catch(() => '');
+            let rawMsg = errTxt;
+            try { rawMsg = JSON.parse(errTxt).error.message || errTxt; } catch (_) {}
+            lastErrorMsg = formatApiErrorFr(resp.status, rawMsg, label);
+
+            if (resp.status === 404) continue;
+            if ([400, 401, 403].includes(resp.status)) {
+              skippedBases.add(base);
+              continue;
+            }
+            throw new Error(lastErrorMsg);
+          }
+
+          const data = await resp.json();
+          const respParts = data?.candidates?.[0]?.content?.parts || [];
+          const rawText = respParts.filter(p => p.text && !p.thought).map(p => p.text).join('').trim();
+          if (!rawText) {
+            const reason = data?.promptFeedback?.blockReason || data?.candidates?.[0]?.finishReason || 'inconnue';
+            throw new Error(`Réponse vide de l’IA (${reason}).`);
+          }
+
+          const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+          const parsed = JSON.parse(cleanJson);
+
+          // Mémoriser cette route valide pour que les prochains appels partent en 1 seule requête
+          SafeStorage.setItem('flora_v4_api_route', JSON.stringify({ keySig, base, model }));
+          callGeminiVision.lastRoute = `${label} · ${model}`;
+          return parsed;
+        }
+
+        throw new Error(lastErrorMsg);
       }
 
       // =========================================================================
@@ -2844,6 +2986,7 @@
               this.testApiConnection();
             } else if (act === 'save-apikey') {
               SafeStorage.setItem('flora_v4_key', document.getElementById('set-apikey').value.trim());
+              SafeStorage.setItem('flora_v4_api_route', '');
               document.getElementById('settings-modal').classList.remove('open');
               this.toast('Clé API enregistrée ✨');
             } else if (act === 'reset-all') {
@@ -2956,17 +3099,28 @@
           btn.disabled = true;
           btn.textContent = '⏳ Vérification en cours...';
           try {
-            const res = await callGeminiVision('Réponds en JSON : {"ok": true, "message": "Connexion botanique opérationnelle"}');
+            const res = await callGeminiVision(
+              'Confirme que la connexion botanique fonctionne.',
+              null,
+              'image/jpeg',
+              {
+                systemInstruction: 'Tu es l’assistant botanique de l’application Flora. Réponds en français.',
+                responseSchema: API_TEST_SCHEMA,
+                timeoutMs: 15000
+              }
+            );
             if (res && res.ok) {
-              badge.textContent = 'Connexion Vertex AI Express réussie ✨🌿';
+              badge.style.background = '#E3F2E8';
+              badge.style.color = '#1E4735';
+              badge.textContent = `Connexion réussie ✨ (${callGeminiVision.lastRoute || 'IA active'})`;
               this.toast('Connexion IA opérationnelle ✨');
             } else {
-              throw new Error('Réponse inattendue');
+              throw new Error('Réponse inattendue du serveur');
             }
           } catch (err) {
             badge.style.background = '#F7E3E2';
             badge.style.color = '#8B3A3A';
-            badge.textContent = 'Erreur : ' + (err && err.message ? err.message : 'inconnue');
+            badge.textContent = (err && err.message) ? err.message : 'Erreur inconnue';
             console.error('Test API Flora :', err);
             this.toast('Impossible de joindre l’API pour le moment');
           } finally {
@@ -3513,13 +3667,31 @@
           btn.disabled = true;
 
           try {
-            const prompt = 'Tu es un botaniste expert. Identifie cette plante sur la photo et analyse sa santé visible. Réponds UNIQUEMENT en JSON valide en français : {"commonName":"...","scientificName":"...","environment":"Intérieur","difficulty":"Facile","family":"...","healthStatus":"healthy","healthLabel":"...","wateringDays":6,"fertilizeText":"Tous les 21 jours","repotText":"Tous les 24 mois","pruningMonths":[2,3,4,5],"aboutText":"...","tips":[{"title":"Arrosage","text":"..."},{"title":"Lumière","text":"..."},{"title":"Humidité","text":"..."},{"title":"Rempotage","text":"..."}],"lightText":"Lumière vive","tempText":"16–26 °C","humidText":"50–70 %","toxicPets":true,"toxicHumans":false,"varieties":["Variété 1","Variété 2","Variété 3"]}';
-            const parsed = await callGeminiVision(prompt, this.scanB64, 'image/jpeg');
+            const prompt = [
+              'Identifie précisément la plante sur cette photo et évalue sa santé visible.',
+              'Renseigne : commonName (nom courant français), scientificName, environment ("Intérieur" ou "Extérieur"), difficulty ("Très facile", "Facile", "Intermédiaire" ou "Exigeante"), family (famille botanique),',
+              'healthStatus ("healthy" ou "warning"), healthLabel (court bilan avec 1 emoji),',
+              'wateringDays (entier entre 2 et 30), fertilizeText (ex: "Tous les 21 jours"),',
+              'repotMonths (entier entre 6 et 36), repotText (ex: "Tous les 24 mois"),',
+              'pruningMonths (index des mois de taille de 0=Janvier à 11=Décembre),',
+              'aboutText (description claire de 2 à 3 phrases), tips (4 conseils : Arrosage, Lumière, Humidité, Rempotage),',
+              'lightText, tempText, humidText, toxicPets (booléen), toxicHumans (booléen), varieties (3 variétés proches).'
+            ].join(' ');
+
+            const parsed = await callGeminiVision(prompt, this.scanB64, 'image/jpeg', {
+              systemInstruction: 'Tu es un botaniste expert francophone. Sois précis, bienveillant et concis.',
+              responseSchema: PLANT_SCAN_SCHEMA
+            });
+
+            parsed.wateringDays = Math.max(1, Math.min(60, Number(parsed.wateringDays) || 7));
+            parsed.repotMonths = Math.max(3, Math.min(60, Number(parsed.repotMonths) || 24));
+            parsed.repotText = parsed.repotText || `Tous les ${parsed.repotMonths} mois`;
+            parsed.healthStatus = parsed.healthStatus === 'warning' ? 'warning' : 'healthy';
             parsed.imageUrl = this.scanDataUrl;
             this.openPlantSheet(parsed, true);
           } catch (e) {
             console.error('Scan IA :', e);
-            this.toast('Analyse impossible : ' + ((e && e.message) || 'réessaie').slice(0, 90));
+            this.toast((e && e.message) ? e.message : 'Analyse impossible, réessaie.');
           } finally {
             loader.classList.add('hidden');
             btn.disabled = false;
@@ -3579,23 +3751,28 @@
             btn.disabled = true;
             btn.textContent = '🩺 Analyse botanique IA en cours...';
             try {
-              const prompt = `Tu es un expert botaniste. Plante : ${p.commonName} (${p.scientificName}), arrosage tous les ${p.wateringDays} jours. Symptômes sélectionnés : ${syms}. Notes : ${notes}. Analyse la photo (si fournie) et les symptômes, puis réponds UNIQUEMENT en JSON valide en français : {"badge":"Attention hydrique","observation":"...","cause":"...","plan":["Étape 1","Étape 2","Étape 3"],"prevention":"...","suggestedDays":${p.wateringDays}}`;
-              const parsed = await callGeminiVision(prompt, this.docPhotoB64, 'image/jpeg');
+              const prompt = `Plante : ${p.commonName} (${p.scientificName}), arrosage actuel tous les ${p.wateringDays} jours. Symptômes : ${syms}. Notes : ${notes || 'aucune'}. Analyse la photo (si fournie) et les symptômes pour établir un diagnostic précis et un plan de soin en 3 étapes concrètes.`;
+              const parsed = await callGeminiVision(prompt, this.docPhotoB64, 'image/jpeg', {
+                systemInstruction: 'Tu es un docteur des plantes francophone. Donne un diagnostic fiable, rassurant et actionnable.',
+                responseSchema: DOCTOR_DIAG_SCHEMA
+              });
               this.showDoctorReport(
                 p,
-                parsed.badge || 'Soin ciblé',
+                parsed.badge || 'Soin ciblé ✨',
                 parsed.observation || syms,
                 parsed.cause || 'Analyse botanique effectuée.',
                 parsed.plan,
                 parsed.prevention || 'Vérifie régulièrement l’humidité du terreau.',
-                Number(parsed.suggestedDays) || p.wateringDays
+                Math.max(1, Math.min(60, Number(parsed.suggestedDays) || p.wateringDays))
               );
+              return;
+            } catch (e) {
+              console.warn('Docteur IA (bascule locale) :', e);
+              this.toast('IA indisponible — diagnostic botanique local affiché 🌿');
+            } finally {
               btn.disabled = false;
               btn.textContent = '🩺 Obtenir le diagnostic botanique';
-              return;
-            } catch (e) {}
-            btn.disabled = false;
-            btn.textContent = '🩺 Obtenir le diagnostic botanique';
+            }
           }
 
           const isWet = syms.includes('jaunissantes') || syms.includes('molles');
