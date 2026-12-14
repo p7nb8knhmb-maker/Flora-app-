@@ -1,0 +1,3310 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Flora — Jardin Enchanté & Docteur des Plantes</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Flora" />
+  <meta name="theme-color" content="#F7F4EE" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" href="" />
+  <link id="manifest-link" rel="manifest" href="" />
+  <style>
+    /* =========================================================================
+       1. VARIABLES & DESIGN TOKENS (APPLE LIQUID GLASS × WINX FLORA 2004)
+       ========================================================================= */
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+      --bg-alfea-top: #F7F4EE;
+      --bg-alfea-mid: #F5F6F1;
+      --bg-alfea-bot: #F2F6F0;
+
+      --forest: #2A5C45;
+      --forest-deep: #1B3F2F;
+      --forest-muted: #5A7364;
+      --sage-soft: #E5EFE4;
+      --sage-border: #CFE0CE;
+
+      --flora-pink: #FF639A;
+      --flora-pink-soft: #FFE3EE;
+      --flora-lime: #A9F062;
+      --flora-lime-soft: #DFF7C6;
+      --flora-gold: #E5A93B;
+      --flora-gold-soft: #FDF2D6;
+
+      --glass-bg: rgba(255, 255, 255, 0.74);
+      --glass-bg-strong: rgba(255, 255, 255, 0.90);
+      --glass-border: rgba(255, 255, 255, 0.80);
+      --glass-shadow: 0 12px 32px rgba(42, 92, 69, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.94);
+      --glass-blur: blur(22px) saturate(185%);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-round: "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    svg {
+      display: block;
+      max-width: 100%;
+      flex-shrink: 0;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(160deg, #E8EFE4 0%, #F8EEF3 100%);
+      font-family: var(--font-sans);
+      color: var(--forest);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    /* =========================================================================
+       2. COQUE iOS & SERRE D'ALFÉA ENSOLEILLÉE
+       ========================================================================= */
+    .app-frame {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      max-height: 100dvh;
+      background: linear-gradient(175deg, var(--bg-alfea-top) 0%, var(--bg-alfea-mid) 52%, var(--bg-alfea-bot) 100%);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 500px) {
+      .app-frame {
+        height: calc(100dvh - 24px);
+        max-height: 880px;
+        border-radius: 44px;
+        border: 5px solid rgba(255, 255, 255, 0.94);
+        box-shadow: 0 24px 60px rgba(42, 92, 69, 0.16), 0 0 0 1px rgba(255, 99, 154, 0.18);
+      }
+    }
+
+    .ambient-bg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(44px);
+      opacity: 0.68;
+    }
+    .orb-gold {
+      width: 240px; height: 240px; top: -50px; left: -30px;
+      background: radial-gradient(circle, rgba(229, 169, 59, 0.44) 0%, rgba(229, 169, 59, 0) 72%);
+    }
+    .orb-pink {
+      width: 250px; height: 250px; top: 190px; right: -65px;
+      background: radial-gradient(circle, rgba(255, 99, 154, 0.35) 0%, rgba(255, 99, 154, 0) 72%);
+    }
+    .orb-lime {
+      width: 250px; height: 250px; bottom: 85px; left: -45px;
+      background: radial-gradient(circle, rgba(169, 240, 98, 0.46) 0%, rgba(169, 240, 98, 0) 72%);
+    }
+
+    .sparkle-dust {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #E5A93B;
+      box-shadow: 0 0 8px #FBE192;
+      animation: twinkle 4s ease-in-out infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.8); }
+      50% { opacity: 0.95; transform: scale(1.35); }
+    }
+
+    .fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 80;
+      overflow: hidden;
+    }
+
+    .fx-drop {
+      position: absolute;
+      font-size: 16px;
+      animation: fxFall 1.35s cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+    }
+
+    @keyframes fxFall {
+      0% { transform: translateY(-10px) scale(0.6) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(230px) scale(1.1) rotate(210deg); opacity: 0; }
+    }
+
+    /* =========================================================================
+       3. SURFACES APPLE LIQUID GLASS
+       ========================================================================= */
+    .glass-card {
+      background: var(--glass-bg);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .glass-card-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(24px) saturate(190%);
+      -webkit-backdrop-filter: blur(24px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(18px) saturate(180%);
+      -webkit-backdrop-filter: blur(18px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 4px 12px rgba(42, 92, 69, 0.06), inset 0 1px 0 #FFFFFF;
+    }
+
+    /* =========================================================================
+       4. EN-TÊTE BOTANIQUE LIQUID GLASS (AILÉ & FILIGRANES ROSES / FRAISES)
+       ========================================================================= */
+    .top-header {
+      position: relative;
+      z-index: 20;
+      flex-shrink: 0;
+      padding: calc(10px + var(--safe-top)) 14px 10px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(247, 244, 238, 0.74) 100%);
+      backdrop-filter: blur(22px) saturate(185%);
+      -webkit-backdrop-filter: blur(22px) saturate(185%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.88);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .header-crest-bar {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      border-radius: 24px;
+      background: linear-gradient(120deg, rgba(255, 227, 238, 0.76) 0%, rgba(255, 255, 255, 0.88) 50%, rgba(223, 247, 198, 0.80) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 8px 22px rgba(42, 92, 69, 0.08), inset 0 1px 0 #FFFFFF;
+      overflow: hidden;
+    }
+
+    .crest-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .flora-wordmark {
+      font-family: var(--font-round);
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #E24882 0%, #FF639A 42%, #2A5C45 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9));
+      line-height: 1;
+    }
+
+    .header-sub-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .botanical-summary-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--forest);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .gear-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--forest);
+      flex-shrink: 0;
+    }
+
+    .scroll-body {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 16px calc(132px + var(--safe-bottom));
+      scrollbar-width: none;
+    }
+    .scroll-body::-webkit-scrollbar { display: none; }
+
+    .tab-view {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .tab-view.active {
+      display: flex;
+      animation: fadeSlide 0.22s ease;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================================
+       5. COMPOSANTS COMMUNS (BOUTONS, INPUTS, PILULES, CARTE CADEAU)
+       ========================================================================= */
+    .gift-welcome-card {
+      position: relative;
+      border-radius: 26px;
+      padding: 16px;
+      background: linear-gradient(135deg, rgba(255, 227, 238, 0.84) 0%, rgba(255, 255, 255, 0.92) 52%, rgba(223, 247, 198, 0.86) 100%);
+      backdrop-filter: blur(22px) saturate(190%);
+      -webkit-backdrop-filter: blur(22px) saturate(190%);
+      border: 1.5px solid #FFFFFF;
+      box-shadow: 0 12px 28px rgba(255, 99, 154, 0.14), inset 0 1px 0 #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-forest {
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #2A5C45 0%, #1E4735 100%);
+      color: #FFFFFF;
+      font-size: 14.5px;
+      font-weight: 800;
+      box-shadow: 0 8px 20px rgba(42, 92, 69, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease;
+    }
+    .btn-forest:active:not(:disabled) { transform: scale(0.97); }
+    .btn-forest:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-flora {
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #FF639A 0%, #FF8AB6 48%, #48A868 100%);
+      color: #FFFFFF;
+      font-size: 14.5px;
+      font-weight: 800;
+      text-shadow: 0 1px 2px rgba(27, 63, 47, 0.32);
+      box-shadow: 0 8px 20px rgba(255, 99, 154, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease;
+    }
+    .btn-flora:active:not(:disabled) { transform: scale(0.97); }
+    .btn-flora:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-soft {
+      padding: 11px 15px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.90);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow: 0 4px 12px rgba(42, 92, 69, 0.08), inset 0 1px 0 #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--forest);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-soft:active:not(:disabled) { transform: scale(0.97); }
+    .btn-soft:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .pill-title-forest {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 20px;
+      border-radius: 999px;
+      background: var(--forest);
+      color: #FFFFFF;
+      font-size: 13.5px;
+      font-weight: 800;
+      box-shadow: 0 5px 14px rgba(42, 92, 69, 0.20);
+    }
+
+    .search-wrap {
+      position: relative;
+      width: 100%;
+    }
+    .search-field {
+      width: 100%;
+      padding: 12px 14px 12px 38px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 3px 10px rgba(42, 92, 69, 0.05), inset 0 1px 0 #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+    .search-field::placeholder { color: #7C9286; }
+    .search-svg {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #6B8376;
+      pointer-events: none;
+    }
+
+    .chip-scroller {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chip-scroller::-webkit-scrollbar { display: none; }
+
+    .filter-chip {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      color: var(--forest);
+    }
+    .filter-chip.active {
+      background: var(--forest);
+      color: #FFFFFF;
+      border-color: var(--forest);
+    }
+
+    /* =========================================================================
+       6. CARTES BOTANIQUES & GRILLE JARDIN
+       ========================================================================= */
+    .garden-hero-card {
+      border-radius: 26px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mini-stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .mini-stat {
+      background: rgba(255, 255, 255, 0.86);
+      border-radius: 16px;
+      padding: 8px 6px;
+      text-align: center;
+      border: 1px solid #FFFFFF;
+      box-shadow: inset 0 1px 0 #FFFFFF;
+    }
+    .mini-stat strong {
+      display: block;
+      font-family: var(--font-round);
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .mini-stat span {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--forest-muted);
+    }
+
+    .garden-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .plant-tile {
+      border-radius: 24px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+    .plant-tile:active { transform: scale(0.975); }
+
+    .plant-tile-cover {
+      position: relative;
+      height: 124px;
+      width: 100%;
+      background: #E2ECE1;
+    }
+    .plant-tile-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .tile-water-pill {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #FFFFFF;
+    }
+
+    .tile-fav-dot {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.90);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tile-water-btn {
+      position: absolute;
+      bottom: 8px;
+      right: 8px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #5BA4E6, #3B7AC4);
+      border: 1.5px solid #FFFFFF;
+      color: #FFFFFF;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(59, 122, 196, 0.35);
+    }
+
+    .plant-tile-info {
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .plant-tile-title {
+      font-family: var(--font-round);
+      font-size: 14.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .plant-tile-latin {
+      font-size: 11px;
+      font-style: italic;
+      font-weight: 600;
+      color: var(--forest-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(42, 92, 69, 0.12);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* =========================================================================
+       7. DROPZONE SCANNER IA
+       ========================================================================= */
+    .scan-dropzone {
+      width: 100%;
+      border-radius: 22px;
+      padding: 14px;
+      border: 1.5px dashed rgba(42, 92, 69, 0.28);
+      background: rgba(255, 255, 255, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .scan-dropzone.dragover {
+      border-color: var(--flora-pink);
+      background: rgba(255, 227, 238, 0.55);
+    }
+
+    /* =========================================================================
+       8. BARRE DE NAVIGATION iOS LIQUID GLASS
+       ========================================================================= */
+    .bottom-nav-wrap {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      padding: 8px 12px max(12px, var(--safe-bottom));
+      background: linear-gradient(180deg, rgba(242, 246, 240, 0) 0%, rgba(242, 246, 240, 0.95) 55%);
+      pointer-events: none;
+    }
+
+    .bottom-nav {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      padding: 6px;
+      border-radius: 32px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.90) 0%, rgba(255, 227, 238, 0.76) 50%, rgba(223, 247, 198, 0.84) 100%);
+      backdrop-filter: blur(24px) saturate(200%);
+      -webkit-backdrop-filter: blur(24px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 12px 30px rgba(42, 92, 69, 0.14), inset 0 1px 0 #FFFFFF;
+    }
+
+    .nav-item {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px 2px;
+      border-radius: 22px;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--forest-muted);
+    }
+
+    .nav-item.active {
+      color: var(--forest);
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 3px 10px rgba(42, 92, 69, 0.08);
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 2px;
+      right: 11px;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--flora-pink);
+      color: #FFFFFF;
+      font-size: 9.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-scan-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: -20px;
+      gap: 3px;
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--forest);
+    }
+
+    .nav-scan-orb {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #FF639A 0%, #FF94BC 48%, #58B84E 100%);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 8px 18px rgba(255, 99, 154, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* =========================================================================
+       9. TIROIRS PLEIN ÉCRAN (FICHE PLANTE & LEÇON ACADÉMIE)
+       ========================================================================= */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(27, 63, 47, 0.35);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+    .sheet-backdrop.open { display: flex; }
+
+    .sheet-panel {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      max-height: 100dvh;
+      background: linear-gradient(180deg, #E3EFE2 0%, #F7F4EE 48%, #F2F6F0 100%);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 500px) {
+      .sheet-backdrop { padding: 12px; }
+      .sheet-panel {
+        height: calc(100dvh - 24px);
+        max-height: 880px;
+        border-radius: 44px;
+        border: 5px solid rgba(255, 255, 255, 0.96);
+        box-shadow: 0 24px 60px rgba(27, 63, 47, 0.25);
+      }
+    }
+
+    .plant-hero {
+      position: relative;
+      height: 245px;
+      width: 100%;
+      flex-shrink: 0;
+      background: #DCE8DA;
+    }
+    .plant-hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .plant-hero-bar {
+      position: absolute;
+      top: calc(14px + var(--safe-top));
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+    }
+
+    .circle-glass-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(226, 239, 226, 0.90);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1.5px solid #FFFFFF;
+      box-shadow: 0 4px 14px rgba(42, 92, 69, 0.14);
+      color: var(--forest);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .plant-header-overlap {
+      margin: -28px 16px 0;
+      position: relative;
+      z-index: 12;
+      border-radius: 26px;
+      padding: 18px 16px;
+      text-align: center;
+    }
+
+    .sage-pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .sage-pill {
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: var(--sage-soft);
+      border: 1px solid #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--forest);
+    }
+
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .pastel-tile {
+      border-radius: 20px;
+      padding: 13px 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+    }
+    .clay-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.95);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(42, 92, 69, 0.08);
+    }
+    .pastel-tile-lbl {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--forest-muted);
+    }
+    .pastel-tile-val {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--forest);
+    }
+
+    .months-6x2 {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 4px;
+      margin-top: 3px;
+    }
+    .m-dot {
+      width: 21px;
+      height: 21px;
+      border-radius: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.92);
+      color: #6B8376;
+    }
+    .m-dot.on {
+      background: #3B6EB5;
+      color: #FFFFFF;
+    }
+    .m-dot.now {
+      outline: 2px solid var(--forest);
+    }
+
+    .gestures-carousel {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding: 2px 2px 4px;
+      scrollbar-width: none;
+    }
+    .gestures-carousel::-webkit-scrollbar { display: none; }
+
+    .gesture-card {
+      flex: 0 0 88%;
+      scroll-snap-align: center;
+      border-radius: 24px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sheet-footer {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      padding: 12px 16px max(14px, var(--safe-bottom));
+      background: linear-gradient(180deg, rgba(242, 246, 240, 0) 0%, rgba(242, 246, 240, 0.96) 45%);
+      display: flex;
+      gap: 10px;
+    }
+
+    /* =========================================================================
+       10. CONTRÔLES DOCTEUR, MODALES & TOASTS
+       ========================================================================= */
+    .seg-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 16px;
+    }
+    .seg-tab {
+      padding: 9px 8px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--forest-muted);
+    }
+    .seg-tab.active {
+      background: #FFFFFF;
+      color: var(--forest);
+      box-shadow: 0 3px 10px rgba(42, 92, 69, 0.10);
+    }
+
+    .sym-pill {
+      padding: 7px 12px;
+      border-radius: 14px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid #FFFFFF;
+      color: var(--forest);
+    }
+    .sym-pill.selected {
+      background: var(--flora-pink-soft);
+      border-color: var(--flora-pink);
+      color: #A62658;
+    }
+
+    .modal-mask {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(27, 63, 47, 0.40);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-mask.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      border-radius: 28px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .toast-stack {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: 90%;
+      max-width: 370px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .toast-item {
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1.5px solid var(--flora-pink-soft);
+      box-shadow: 0 8px 22px rgba(42, 92, 69, 0.18);
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--forest);
+      text-align: center;
+    }
+
+    .row-between { display: flex; align-items: center; justify-content: space-between; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div class="app-frame">
+    <!-- Arrière-plan atmosphérique Serre d'Alféa ensoleillée -->
+    <div class="ambient-bg" aria-hidden="true">
+      <div class="orb orb-gold"></div>
+      <div class="orb orb-pink"></div>
+      <div class="orb orb-lime"></div>
+      <div class="sparkle-dust" style="top: 14%; left: 22%; animation-delay: 0s;"></div>
+      <div class="sparkle-dust" style="top: 28%; right: 18%; animation-delay: 1.3s;"></div>
+      <div class="sparkle-dust" style="top: 56%; left: 14%; animation-delay: 2.4s;"></div>
+      <div class="sparkle-dust" style="bottom: 24%; right: 24%; animation-delay: 0.8s;"></div>
+    </div>
+
+    <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+    <div id="toast-stack" class="toast-stack"></div>
+
+    <!-- =================================================================== -->
+    <!-- EN-TÊTE BOTANIQUE LIQUID GLASS (AILÉ & FILIGRANE ROSES / FRAISES)   -->
+    <!-- =================================================================== -->
+    <header class="top-header">
+      <div class="header-crest-bar">
+        <div id="filigree-left"></div>
+        <div class="crest-center" data-action="nav" data-tab="garden" title="Retour au jardin">
+          <div id="wing-left"></div>
+          <span class="flora-wordmark">Flora</span>
+          <div id="wing-right"></div>
+        </div>
+        <div id="filigree-right"></div>
+      </div>
+
+      <div class="header-sub-strip">
+        <div class="botanical-summary-pill glass-pill" data-action="nav" data-tab="garden" style="cursor:pointer;">
+          <span>🌿</span>
+          <span id="hdr-summary-label">3 plantes · Jardin enchanté</span>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:6px;">
+          <div class="botanical-summary-pill glass-pill" data-action="nav" data-tab="guides" style="cursor:pointer;">
+            <span>✨</span>
+            <span id="hdr-xp-label">Niv. 1 · 0 XP</span>
+          </div>
+          <button type="button" class="gear-btn glass-pill" data-action="open-settings" aria-label="Réglages">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- =================================================================== -->
+    <!-- CONTENU DÉFILABLE (PADDING BAS 132px PROTÉGÉ)                       -->
+    <!-- =================================================================== -->
+    <main id="scroll-body" class="scroll-body">
+
+      <!-- ================================================================= -->
+      <!-- ONGLET 1 : MON JARDIN (INVENTAIRE + CARTE CADEAU DE BIENVENUE)    -->
+      <!-- ================================================================= -->
+      <section id="view-garden" class="tab-view active">
+        <div id="gift-welcome-card" class="gift-welcome-card">
+          <div class="row-between">
+            <span style="padding:3px 11px; border-radius:999px; background:#FFFFFF; color:#B8336A; font-size:10.5px; font-weight:800;">
+              🎁 Édition Spéciale · Pour toi
+            </span>
+            <button type="button" data-action="dismiss-welcome" style="width:26px; height:26px; border-radius:50%; background:rgba(255,255,255,0.85); font-size:12px; font-weight:800;" aria-label="Fermer">✕</button>
+          </div>
+          <h2 style="font-family:var(--font-round); font-size:17px; font-weight:800; line-height:1.25;">
+            ✨ Bienvenue dans ton jardin enchanté
+          </h2>
+          <p style="font-size:12.5px; font-weight:600; color:#314A3D; line-height:1.45;">
+            Une application créée spécialement pour toi et tes plantes 🌸 Identifie tes espèces en photo, reçois des rappels d’arrosage et veille sur leur santé au quotidien.
+          </p>
+          <button type="button" class="btn-flora" style="padding:11px 16px; font-size:13px;" data-action="dismiss-welcome">
+            Commencer l'aventure ✨
+          </button>
+        </div>
+
+        <div class="garden-hero-card glass-card">
+          <div class="row-between" style="gap:10px;">
+            <div>
+              <span style="display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px; background:var(--flora-pink-soft); color:#B8336A; font-size:10.5px; font-weight:800;">
+                🌸 Serre d’Alféa · Suivi quotidien
+              </span>
+              <h1 id="garden-headline" style="font-family:var(--font-round); font-size:18px; font-weight:800; margin-top:5px; line-height:1.2;">
+                Ton jardin rayonne de vie !
+              </h1>
+            </div>
+            <div id="garden-emblem-slot" style="width:44px; height:44px; border-radius:16px; background:linear-gradient(135deg, #FFE3EE, #DFF7C6); border:1px solid #FFFFFF; display:flex; align-items:center; justify-content:center;"></div>
+          </div>
+
+          <div class="mini-stats-row">
+            <div class="mini-stat"><strong id="st-total">3</strong><span>Plantes</span></div>
+            <div class="mini-stat"><strong id="st-water" style="color:#2B6CB0;">1</strong><span>À arroser</span></div>
+            <div class="mini-stat"><strong id="st-alert" style="color:#D94E86;">0</strong><span>Attention</span></div>
+          </div>
+        </div>
+
+        <div class="search-wrap">
+          <svg class="search-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="garden-search" class="search-field" placeholder="Rechercher par nom ou espèce..." />
+        </div>
+
+        <div class="chip-scroller">
+          <button type="button" id="gf-all" class="filter-chip active" data-action="garden-filter" data-filter="all">Toutes 🌿</button>
+          <button type="button" id="gf-water" class="filter-chip" data-action="garden-filter" data-filter="water">À arroser 💧</button>
+          <button type="button" id="gf-care" class="filter-chip" data-action="garden-filter" data-filter="care">Attention 🩺</button>
+          <button type="button" id="gf-fav" class="filter-chip" data-action="garden-filter" data-filter="fav">Favoris ❤️</button>
+        </div>
+
+        <div id="garden-grid" class="garden-grid"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- ONGLET 2 : RAPPELS D'ARROSAGE                                     -->
+      <!-- ================================================================= -->
+      <section id="view-reminders" class="tab-view">
+        <div class="glass-card" style="border-radius:24px; padding:15px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <div style="display:flex; align-items:center; gap:11px;">
+            <div id="rem-icon-slot" class="clay-badge" style="background:#E8EEFA;"></div>
+            <div>
+              <h2 style="font-family:var(--font-round); font-size:16.5px; font-weight:800;">Rappels d'arrosage</h2>
+              <p style="font-size:12px; font-weight:600; color:var(--forest-muted);">Arrose en un geste ou ajuste l'intervalle.</p>
+            </div>
+          </div>
+          <button type="button" class="glass-pill" data-action="enable-notifs" style="padding:7px 11px; border-radius:999px; font-size:11px; font-weight:800;">
+            🔔 Alertes
+          </button>
+        </div>
+
+        <div class="row-between">
+          <span class="pill-title-forest" style="font-size:12px; padding:5px 14px;">💧 À arroser maintenant / En retard</span>
+          <span id="rem-due-count" style="font-size:12px; font-weight:800; color:#D94E86;">0</span>
+        </div>
+        <div id="rem-due-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+        <div class="row-between" style="margin-top:4px;">
+          <span class="pill-title-forest" style="font-size:12px; padding:5px 14px; background:#4E8A6E;">✨ Prochains arrosages</span>
+          <span id="rem-up-count" style="font-size:12px; font-weight:800; color:var(--forest-muted);">0</span>
+        </div>
+        <div id="rem-up-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- ONGLET 3 : SCANNER IA (IDENTIFICATION & FICHE BOTANIQUE)          -->
+      <!-- ================================================================= -->
+      <section id="view-scanner" class="tab-view">
+        <div class="glass-card" style="border-radius:28px; padding:18px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:12px;">
+          <div id="scan-crest-slot" style="width:54px; height:54px; border-radius:20px; background:linear-gradient(135deg, #FFE3EE, #DFF7C6); border:1.5px solid #FFFFFF; display:flex; align-items:center; justify-content:center; box-shadow:0 6px 16px rgba(255,99,154,0.16);"></div>
+
+          <div>
+            <span style="padding:3px 11px; border-radius:999px; background:var(--flora-pink-soft); color:#B8336A; font-size:11px; font-weight:800;">
+              ✨ Vision Botanique IA · Active
+            </span>
+            <h2 style="font-family:var(--font-round); font-size:19px; font-weight:800; margin-top:5px;">
+              Scanner & Identifier une plante
+            </h2>
+            <p style="font-size:12px; font-weight:600; color:var(--forest-muted); margin-top:4px; line-height:1.4;">
+              Prends une photo, glisse-dépose une image ou découvre instantanément nos 3 plantes modèles.
+            </p>
+          </div>
+
+          <div id="scan-dropzone" class="scan-dropzone">
+            <div id="scan-preview-box" class="hidden" style="width:100%; border-radius:18px; overflow:hidden; position:relative; border:2px solid #FFFFFF;">
+              <img id="scan-preview-img" src="" alt="Aperçu plante" style="width:100%; height:190px; object-fit:cover;" />
+              <button type="button" data-action="clear-scan" style="position:absolute; top:8px; right:8px; width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,0.92); font-weight:800;">✕</button>
+            </div>
+
+            <input type="file" id="input-camera" accept="image/*" capture="environment" class="hidden" />
+            <input type="file" id="input-gallery" accept="image/*" class="hidden" />
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%;">
+              <button type="button" class="btn-soft" data-action="open-camera">📸 Caméra</button>
+              <button type="button" class="btn-soft" data-action="open-gallery">🖼️ Galerie</button>
+            </div>
+
+            <button type="button" id="btn-analyze-scan" class="btn-flora" disabled data-action="run-scan">
+              ✨ Identifier cette plante
+            </button>
+          </div>
+
+          <div id="scan-loader" class="hidden" style="width:100%; padding:12px; border-radius:16px; background:rgba(255,255,255,0.92); font-size:12.5px; font-weight:800;">
+            🌿 Analyse botanique IA en cours...
+          </div>
+
+          <div style="width:100%; padding-top:12px; border-top:1px solid rgba(42,92,69,0.10); display:flex; flex-direction:column; gap:8px;">
+            <div style="font-size:11.5px; font-weight:800; color:var(--forest-muted);">Ou découvre un exemple en un clic :</div>
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+              <button type="button" class="glass-pill" data-action="demo-scan" data-demo="calathea" style="padding:10px 4px; border-radius:16px; font-size:11px; font-weight:800;">
+                🌿 Calathea Orbifolia
+              </button>
+              <button type="button" class="glass-pill" data-action="demo-scan" data-demo="orchidee" style="padding:10px 4px; border-radius:16px; font-size:11px; font-weight:800;">
+                🌸 Orchidée Phalaenopsis
+              </button>
+              <button type="button" class="glass-pill" data-action="demo-scan" data-demo="adansonii" style="padding:10px 4px; border-radius:16px; font-size:11px; font-weight:800;">
+                🍃 Monstera Adansonii
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- ONGLET 4 : DOCTEUR PLANTE & CARNET DE SANTÉ                       -->
+      <!-- ================================================================= -->
+      <section id="view-doctor" class="tab-view">
+        <div class="seg-bar glass-card">
+          <button type="button" id="seg-consult" class="seg-tab active" data-action="doc-sub" data-sub="consult">
+            🩺 Ausculter une plante
+          </button>
+          <button type="button" id="seg-log" class="seg-tab" data-action="doc-sub" data-sub="log">
+            📖 Carnet de santé (<span id="log-count">0</span>)
+          </button>
+        </div>
+
+        <div id="doc-pane-consult" style="display:flex; flex-direction:column; gap:12px;">
+          <div class="glass-card" style="border-radius:24px; padding:15px; display:flex; flex-direction:column; gap:11px;">
+            <div style="font-size:12.5px; font-weight:800;">1. Sélectionne une plante de ton jardin :</div>
+            <div id="doc-plant-chips" class="chip-scroller"></div>
+
+            <div style="font-size:12.5px; font-weight:800; margin-top:2px;">2. Photo de l'état actuel des feuilles (optionnel) :</div>
+            <input type="file" id="input-doc-photo" accept="image/*" class="hidden" />
+            <div id="doc-photo-box" class="hidden" style="position:relative; border-radius:16px; overflow:hidden; border:1.5px solid #FFFFFF;">
+              <img id="doc-photo-img" src="" alt="Symptôme" style="width:100%; height:150px; object-fit:cover;" />
+              <button type="button" data-action="clear-doc-photo" style="position:absolute; top:8px; right:8px; width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,0.92); font-weight:800;">✕</button>
+            </div>
+            <button type="button" class="btn-soft" style="width:100%;" data-action="open-doc-photo">📷 Ajouter une photo des feuilles</button>
+
+            <div style="font-size:12.5px; font-weight:800; margin-top:2px;">3. Symptômes observés :</div>
+            <div id="doc-symptoms-box" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+
+            <textarea id="doc-notes" rows="2" placeholder="Décris ce que tu observes (couleur, texture, emplacement)..."
+                      style="width:100%; padding:11px; border-radius:14px; background:rgba(255,255,255,0.88); border:1px solid #FFFFFF; font-size:12.5px; font-weight:600; outline:none; resize:none;"></textarea>
+
+            <button type="button" id="btn-run-doc" class="btn-flora" data-action="run-doctor">
+              🩺 Obtenir le diagnostic botanique
+            </button>
+          </div>
+
+          <div id="doc-report-card" class="hidden glass-card-strong" style="border-radius:26px; padding:16px; display:flex; flex-direction:column; gap:10px;">
+            <div class="row-between">
+              <span style="padding:4px 11px; border-radius:999px; background:var(--flora-pink-soft); color:#B8336A; font-size:11px; font-weight:800;">
+                ✨ Ordonnance Botanique
+              </span>
+              <span id="rep-badge" style="padding:4px 10px; border-radius:999px; background:var(--flora-lime-soft); font-size:11px; font-weight:800;"></span>
+            </div>
+            <div style="font-size:12px; font-weight:800; color:var(--forest-muted);">👁️ Ce que j'observe : <span id="rep-obs" style="color:var(--forest);"></span></div>
+            <div style="font-size:12px; font-weight:800; color:var(--forest-muted);">🔍 À quoi cela est dû : <span id="rep-cause" style="font-weight:600; color:var(--forest);"></span></div>
+            <div style="background:rgba(255,255,255,0.88); border-radius:16px; padding:11px;">
+              <div style="font-size:11.5px; font-weight:800; margin-bottom:5px;">🌿 Plan de soin :</div>
+              <ul id="rep-plan" style="padding-left:18px; font-size:12px; font-weight:700; display:flex; flex-direction:column; gap:4px; line-height:1.4;"></ul>
+            </div>
+            <div style="font-size:11.5px; font-weight:700; color:var(--forest-muted);">🛡️ Prévention : <span id="rep-prev"></span></div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:4px;">
+              <button type="button" class="btn-soft" data-action="apply-doc-care">✨ Appliquer à la plante</button>
+              <button type="button" class="btn-forest" style="padding:11px 12px; font-size:12.5px;" data-action="save-doc-log">📖 Sauver au carnet</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="doc-pane-log" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+          <div id="doc-log-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- ONGLET 5 : GUIDES — ACADÉMIE BOTANIQUE (11 CHAPITRES + QUIZ XP)   -->
+      <!-- ================================================================= -->
+      <section id="view-guides" class="tab-view">
+        <div class="glass-card" style="border-radius:26px; padding:15px; display:flex; flex-direction:column; gap:11px;">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <div id="acad-book-badge" class="clay-badge" style="width:48px; height:48px; border-radius:16px; background:#EEF4EC;"></div>
+            <div style="flex:1; min-width:0;">
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                <span id="acad-lvl-pill" style="padding:3px 10px; border-radius:999px; background:var(--forest); color:#FFFFFF; font-size:10.5px; font-weight:800;">
+                  🌱 Niveau 1 · Apprenti Botaniste
+                </span>
+                <span id="acad-xp-pill" style="padding:3px 10px; border-radius:999px; background:var(--flora-gold-soft); color:#966414; font-size:10.5px; font-weight:800;">
+                  🪙 0 XP
+                </span>
+              </div>
+              <h2 style="font-family:var(--font-round); font-size:17.5px; font-weight:800; margin-top:4px;">Académie Botanique</h2>
+              <p style="font-size:11.5px; font-weight:600; color:var(--forest-muted);">11 chapitres illustrés & quiz pour maîtriser tes plantes.</p>
+            </div>
+          </div>
+
+          <div style="background:rgba(255,255,255,0.86); border-radius:16px; padding:10px 12px;">
+            <div class="row-between" style="font-size:11px; font-weight:800; margin-bottom:5px;">
+              <span id="acad-next-txt">Niveau 2 dans 250 XP</span>
+              <span id="acad-done-txt">0 / 11 chapitres</span>
+            </div>
+            <div class="progress-track" style="height:7px;">
+              <div id="acad-xp-fill" class="progress-fill" style="width:0%; background:linear-gradient(90deg, #42B883, #FF639A);"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="search-wrap">
+          <svg class="search-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="guides-search" class="search-field" placeholder="Rechercher un chapitre (eau, rempoter, engrais)..." />
+        </div>
+
+        <div class="chip-scroller">
+          <button type="button" id="gf-cat-all" class="filter-chip active" data-action="guide-cat" data-cat="all">Tous (11)</button>
+          <button type="button" id="gf-cat-bases" class="filter-chip" data-action="guide-cat" data-cat="bases">Les bases 🌱</button>
+          <button type="button" id="gf-cat-eau" class="filter-chip" data-action="guide-cat" data-cat="eau">Eau & Sol 💧</button>
+          <button type="button" id="gf-cat-soin" class="filter-chip" data-action="guide-cat" data-cat="soin">Soin avancé ✨</button>
+        </div>
+
+        <div id="guides-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </section>
+
+    </main>
+
+    <!-- =================================================================== -->
+    <!-- BARRE DE NAVIGATION iOS LIQUID GLASS (5 ONGLETS)                    -->
+    <!-- =================================================================== -->
+    <nav class="bottom-nav-wrap" aria-label="Navigation principale">
+      <div class="bottom-nav">
+        <button type="button" id="nav-garden" class="nav-item active" data-action="nav" data-tab="garden">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>
+          <span>Jardin</span>
+        </button>
+
+        <button type="button" id="nav-reminders" class="nav-item" data-action="nav" data-tab="reminders">
+          <span id="nav-rem-badge" class="nav-badge hidden">0</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+          <span>Rappels</span>
+        </button>
+
+        <button type="button" id="nav-scanner" class="nav-scan-item" data-action="nav" data-tab="scanner">
+          <div class="nav-scan-orb">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
+          <span>Scanner</span>
+        </button>
+
+        <button type="button" id="nav-doctor" class="nav-item" data-action="nav" data-tab="doctor">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+          <span>Docteur</span>
+        </button>
+
+        <button type="button" id="nav-guides" class="nav-item" data-action="nav" data-tab="guides">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span>Guides</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- =================================================================== -->
+    <!-- TIROIR 1 : FICHE PLANTE UNIFIÉE (DA BOTANIQUE PASTEL)               -->
+    <!-- =================================================================== -->
+    <div id="plant-sheet" class="sheet-backdrop" role="dialog" aria-modal="true">
+      <div class="sheet-panel">
+        <div id="plant-sheet-scroll" style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding-bottom:115px; scrollbar-width:none;">
+          <div class="plant-hero">
+            <img id="ps-img" src="" alt="Plante" />
+            <div class="plant-hero-bar">
+              <button type="button" class="circle-glass-btn" data-action="close-plant-sheet" aria-label="Retour">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+              </button>
+              <button type="button" id="ps-fav" class="circle-glass-btn" data-action="toggle-ps-fav" aria-label="Favori">🤍</button>
+            </div>
+          </div>
+
+          <div class="plant-header-overlap glass-card-strong">
+            <h2 id="ps-title" style="font-family:var(--font-round); font-size:23px; font-weight:800; color:var(--forest);">Ficus bonsaï</h2>
+            <p id="ps-latin" style="font-size:13.5px; font-style:italic; font-weight:600; color:var(--forest-muted); margin-top:2px;">Ficus microcarpa</p>
+            <div class="sage-pills-row">
+              <span id="ps-env" class="sage-pill">Intérieur</span>
+              <span id="ps-diff" class="sage-pill">Facile</span>
+              <span id="ps-fam" class="sage-pill">Moraceae</span>
+            </div>
+          </div>
+
+          <div style="padding:16px 16px 0; display:flex; flex-direction:column; gap:18px;">
+            <!-- À propos -->
+            <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+              <span class="pill-title-forest">À propos</span>
+              <div class="glass-card" style="width:100%; border-radius:24px; padding:16px;">
+                <p id="ps-about" style="font-size:13.5px; font-weight:600; color:#314A3D; line-height:1.55;"></p>
+                <button type="button" id="ps-about-btn" data-action="toggle-about" style="margin-top:8px; font-size:13px; font-weight:800; color:var(--forest);">
+                  Afficher plus
+                </button>
+              </div>
+            </div>
+
+            <!-- Entretien -->
+            <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+              <span class="pill-title-forest">Entretien</span>
+              <div class="glass-card" style="width:100%; border-radius:26px; padding:12px;">
+                <div class="grid-2x2">
+                  <div class="pastel-tile" style="background:#E8EEFA;">
+                    <div id="ico-water" class="clay-badge"></div>
+                    <div class="pastel-tile-lbl">Arrosage</div>
+                    <div id="ps-water-txt" class="pastel-tile-val">Tous les 5 jours</div>
+                  </div>
+                  <div class="pastel-tile" style="background:#E3F2E8;">
+                    <div id="ico-fert" class="clay-badge"></div>
+                    <div class="pastel-tile-lbl">Fertilisation</div>
+                    <div id="ps-fert-txt" class="pastel-tile-val">Tous les 21 jours</div>
+                  </div>
+                  <div class="pastel-tile" style="background:#F3ECE4;">
+                    <div id="ico-repot" class="clay-badge"></div>
+                    <div class="pastel-tile-lbl">Rempotage</div>
+                    <div id="ps-repot-txt" class="pastel-tile-val">Tous les 24 mois</div>
+                  </div>
+                  <div class="pastel-tile" style="background:#E4EEF7;">
+                    <div id="ico-prune" class="clay-badge"></div>
+                    <div class="pastel-tile-lbl">Taille</div>
+                    <div id="ps-months" class="months-6x2"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Les bons gestes -->
+            <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+              <span class="pill-title-forest">Les bons gestes</span>
+              <div id="ps-gestures" class="gestures-carousel" style="width:100%;"></div>
+              <div id="ps-dots" style="display:flex; gap:6px; align-items:center;"></div>
+            </div>
+
+            <!-- Conditions idéales -->
+            <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+              <span class="pill-title-forest">Conditions idéales</span>
+              <div class="glass-card" style="width:100%; border-radius:26px; padding:12px; display:flex; flex-direction:column; gap:10px;">
+                <div class="grid-2x2">
+                  <div class="pastel-tile" style="background:#FDF2DF;">
+                    <div id="ico-light" class="clay-badge"></div>
+                    <div class="pastel-tile-lbl">Lumière</div>
+                    <div id="ps-light-txt" class="pastel-tile-val">Lumière vive</div>
+                  </div>
+                  <div class="pastel-tile" style="background:#E4F2EC;">
+                    <div id="ico-temp" class="clay-badge"></div>
+                    <div class="pastel-tile-lbl">Température</div>
+                    <div id="ps-temp-txt" class="pastel-tile-val">15–28 °C</div>
+                  </div>
+                </div>
+                <div class="pastel-tile" style="background:#E6EEFA;">
+                  <div id="ico-humid" class="clay-badge"></div>
+                  <div class="pastel-tile-lbl">Humidité</div>
+                  <div id="ps-humid-txt" class="pastel-tile-val">50–70 %</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Toxicité -->
+            <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+              <span class="pill-title-forest">Toxicité</span>
+              <div class="glass-card" style="width:100%; border-radius:24px; padding:15px 18px; display:flex; flex-direction:column; gap:10px;">
+                <div class="row-between">
+                  <span style="font-size:13.5px; font-weight:800;">Animaux</span>
+                  <span id="ps-tox-pets" style="padding:4px 13px; border-radius:999px; font-size:12px; font-weight:800;">Toxique</span>
+                </div>
+                <div style="height:1px; background:rgba(42,92,69,0.08);"></div>
+                <div class="row-between">
+                  <span style="font-size:13.5px; font-weight:800;">Humains</span>
+                  <span id="ps-tox-humans" style="padding:4px 13px; border-radius:999px; font-size:12px; font-weight:800;">Toxique</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ses variétés -->
+            <div style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+              <span class="pill-title-forest">Ses variétés</span>
+              <div id="ps-varieties" class="glass-card" style="width:100%; border-radius:24px; padding:8px 14px; display:flex; flex-direction:column;"></div>
+            </div>
+
+            <div id="ps-del-box" class="hidden" style="text-align:center;">
+              <button type="button" data-action="delete-ps-plant" style="font-size:12px; font-weight:800; color:#B03A48; padding:6px 12px;">
+                Retirer de mon jardin
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="ps-footer" class="sheet-footer"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TIROIR 2 : LEÇON ACADÉMIE (APERÇU MAQUETTE + LECTURE + QUIZ XP)     -->
+    <!-- =================================================================== -->
+    <div id="guide-sheet" class="sheet-backdrop" role="dialog" aria-modal="true">
+      <div class="sheet-panel" style="background:linear-gradient(180deg, #DCE8D8 0%, #E9F1E6 48%, #F3F6F1 100%);">
+
+        <!-- ÉTAPE 1 : APERÇU DE LEÇON -->
+        <div id="g-stage-overview" style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+          <div style="flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:calc(14px + var(--safe-top)) 16px 110px; scrollbar-width:none;">
+            <div style="position:relative; padding-top:12px;">
+              <button type="button" class="circle-glass-btn" data-action="close-guide-sheet" aria-label="Fermer"
+                      style="position:absolute; top:0; left:0; z-index:20;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+
+              <div style="position:relative; height:142px; width:100%; border-radius:24px; overflow:hidden; background:#334636;">
+                <img id="gov-banner" src="" alt="Chapitre" style="width:100%; height:100%; object-fit:cover;" />
+                <div style="position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(26,48,34,0.86) 100%);"></div>
+                <div style="position:absolute; left:18px; right:18px; bottom:14px;">
+                  <div id="gov-level" style="font-size:12px; font-weight:700; color:rgba(255,255,255,0.92);">Niveau 1 · Les bases</div>
+                  <h2 id="gov-title" style="font-family:var(--font-round); font-size:22px; font-weight:800; color:#FFFFFF; margin-top:2px;">Observer sa plante</h2>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card-strong" style="margin-top:14px; border-radius:24px; padding:16px 18px;">
+              <p id="gov-quote" style="font-size:13.5px; font-style:italic; font-weight:600; color:#314A3D; line-height:1.5;"></p>
+            </div>
+
+            <div style="margin-top:12px; display:grid; grid-template-columns:repeat(3, 1fr); gap:9px;">
+              <div class="glass-card-strong" style="border-radius:22px; padding:13px 6px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:5px;">
+                <div id="gov-ico-read" class="clay-badge" style="border-radius:14px; background:#EEF4EC;"></div>
+                <strong id="gov-read" style="font-family:var(--font-round); font-size:19px; font-weight:800;">3 min</strong>
+                <span style="font-size:11px; font-weight:700; color:var(--forest-muted);">de lecture</span>
+              </div>
+              <div class="glass-card-strong" style="border-radius:22px; padding:13px 6px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:5px;">
+                <div id="gov-ico-quiz" class="clay-badge" style="border-radius:14px; background:#EEF4EC;"></div>
+                <strong id="gov-qcount" style="font-family:var(--font-round); font-size:19px; font-weight:800;">6</strong>
+                <span style="font-size:11px; font-weight:700; color:var(--forest-muted);">questions</span>
+              </div>
+              <div class="glass-card-strong" style="border-radius:22px; padding:13px 6px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:5px;">
+                <div id="gov-ico-xp" class="clay-badge" style="border-radius:14px; background:#FDF5E2;"></div>
+                <strong id="gov-xp" style="font-family:var(--font-round); font-size:19px; font-weight:800;">+110</strong>
+                <span style="font-size:11px; font-weight:700; color:var(--forest-muted);">XP à gagner</span>
+              </div>
+            </div>
+
+            <div class="glass-card-strong" style="margin-top:12px; border-radius:26px; padding:18px 16px; display:flex; flex-direction:column; gap:12px;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div id="gov-ico-syl" class="clay-badge" style="width:38px; height:38px; border-radius:12px; background:#EEF4EC;"></div>
+                <h3 style="font-family:var(--font-round); font-size:16.5px; font-weight:800;">Ce que vous allez apprendre</h3>
+              </div>
+              <div id="gov-syllabus" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+          </div>
+
+          <div class="sheet-footer">
+            <button type="button" class="btn-forest" data-action="start-reading" data-step="0">Commencer la lecture</button>
+          </div>
+        </div>
+
+        <!-- ÉTAPE 2 : LECTURE ÉTAPE PAR ÉTAPE -->
+        <div id="g-stage-reading" class="hidden" style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+          <div style="padding:calc(14px + var(--safe-top)) 16px 10px; display:flex; align-items:center; gap:10px;">
+            <button type="button" class="circle-glass-btn" style="width:38px; height:38px;" data-action="back-guide-ov">‹</button>
+            <div style="flex:1;">
+              <div class="row-between" style="font-size:11.5px; font-weight:800; margin-bottom:4px;">
+                <span id="rd-title">Observer sa plante</span>
+                <span id="rd-counter">1 / 6</span>
+              </div>
+              <div class="progress-track"><div id="rd-bar" class="progress-fill" style="width:16%; background:var(--forest);"></div></div>
+            </div>
+            <button type="button" class="circle-glass-btn" style="width:38px; height:38px;" data-action="close-guide-sheet">✕</button>
+          </div>
+
+          <div style="flex:1; overflow-y:auto; padding:12px 16px 110px;">
+            <div class="glass-card-strong" style="border-radius:28px; padding:20px; display:flex; flex-direction:column; gap:12px;">
+              <div style="display:flex; align-items:center; gap:10px;">
+                <span id="rd-badge" style="width:30px; height:30px; border-radius:50%; background:var(--sage-soft); font-size:12.5px; font-weight:800; display:flex; align-items:center; justify-content:center;">1</span>
+                <span style="font-size:11px; font-weight:800; text-transform:uppercase; color:var(--forest-muted);">Notion clé</span>
+              </div>
+              <h3 id="rd-step-title" style="font-family:var(--font-round); font-size:19px; font-weight:800;"></h3>
+              <p id="rd-step-body" style="font-size:14px; font-weight:600; color:#314A3D; line-height:1.58;"></p>
+              <div style="background:var(--sage-soft); border-radius:16px; padding:12px;">
+                <div style="font-size:11px; font-weight:800; color:var(--forest); margin-bottom:3px;">🌿 Réflexe botanique</div>
+                <p id="rd-step-tip" style="font-size:12.5px; font-weight:700; color:#314A3D; line-height:1.45;"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="sheet-footer">
+            <button type="button" id="rd-prev" class="btn-soft" style="flex:1;" data-action="step-reading" data-delta="-1">← Précédent</button>
+            <button type="button" id="rd-next" class="btn-forest" style="flex:2;" data-action="step-reading" data-delta="1">Suivant →</button>
+          </div>
+        </div>
+
+        <!-- ÉTAPE 3 : QUIZ & GAIN D'XP -->
+        <div id="g-stage-quiz" class="hidden" style="flex:1; display:flex; flex-direction:column; overflow:hidden;">
+          <div style="padding:calc(14px + var(--safe-top)) 16px 10px; display:flex; align-items:center; gap:10px;">
+            <button type="button" class="circle-glass-btn" style="width:38px; height:38px;" data-action="back-guide-ov">‹</button>
+            <div style="flex:1;">
+              <div class="row-between" style="font-size:11.5px; font-weight:800; margin-bottom:4px;">
+                <span>Quiz botanique</span>
+                <span id="qz-counter">1 / 6</span>
+              </div>
+              <div class="progress-track"><div id="qz-bar" class="progress-fill" style="width:16%; background:linear-gradient(90deg, #2A5C45, #FF639A);"></div></div>
+            </div>
+            <button type="button" class="circle-glass-btn" style="width:38px; height:38px;" data-action="close-guide-sheet">✕</button>
+          </div>
+
+          <div id="qz-body-pane" style="flex:1; overflow-y:auto; padding:12px 16px 110px;">
+            <div class="glass-card-strong" style="border-radius:28px; padding:18px; display:flex; flex-direction:column; gap:12px;">
+              <span id="qz-pill" style="align-self:flex-start; padding:4px 11px; border-radius:999px; background:var(--sage-soft); font-size:11px; font-weight:800;">Question 1</span>
+              <h3 id="qz-title" style="font-family:var(--font-round); font-size:17.5px; font-weight:800; line-height:1.3;"></h3>
+              <div id="qz-options" style="display:flex; flex-direction:column; gap:8px;"></div>
+              <div id="qz-fb" class="hidden" style="padding:12px; border-radius:16px; font-size:12.5px; font-weight:700; line-height:1.45;"></div>
+            </div>
+          </div>
+
+          <div id="qz-win-pane" class="hidden" style="flex:1; overflow-y:auto; padding:16px 16px 110px; display:flex; flex-direction:column; justify-content:center;">
+            <div class="glass-card-strong" style="border-radius:28px; padding:24px 18px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:10px;">
+              <div id="qz-win-crest" style="width:58px; height:58px; border-radius:22px; background:linear-gradient(135deg, #FFE3EE, #DFF7C6); border:1.5px solid #FFFFFF; display:flex; align-items:center; justify-content:center;"></div>
+              <span id="qz-win-xp" style="padding:5px 14px; border-radius:999px; background:var(--flora-gold-soft); color:#966414; font-family:var(--font-round); font-size:15px; font-weight:800;">
+                🪙 +110 XP gagnés !
+              </span>
+              <h3 style="font-family:var(--font-round); font-size:21px; font-weight:800;">Chapitre validé ! 🎉</h3>
+              <p id="qz-win-score" style="font-size:13px; font-weight:700; color:var(--forest-muted);"></p>
+              <div id="qz-win-lvl" style="width:100%; padding:11px; border-radius:16px; background:var(--sage-soft); font-size:12.5px; font-weight:800;"></div>
+            </div>
+          </div>
+
+          <div class="sheet-footer">
+            <button type="button" id="qz-next-btn" class="btn-flora" disabled data-action="next-quiz">Question suivante</button>
+            <button type="button" id="qz-done-btn" class="btn-forest hidden" data-action="close-guide-sheet">Retour aux Guides</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODAL RÉGLAGES (CLÉ VERTEX AI PRÉ-CONFIGURÉE + TEST CONNEXION)      -->
+    <!-- =================================================================== -->
+    <div id="settings-modal" class="modal-mask" data-action="close-settings-mask">
+      <div class="modal-card glass-card-strong">
+        <div class="row-between">
+          <h3 style="font-family:var(--font-round); font-size:17px; font-weight:800;">⚙️ Réglages Flora</h3>
+          <button type="button" data-action="close-settings" style="width:30px; height:30px; border-radius:50%; background:#FFFFFF; font-weight:800;">✕</button>
+        </div>
+
+        <div id="api-status-badge" style="padding:10px 12px; border-radius:16px; background:#E3F2E8; border:1px solid #B5DFC2; font-size:12px; font-weight:800; color:#1E4735; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span>Clé API Vertex AI Express pré-configurée et active ✨</span>
+        </div>
+
+        <button type="button" id="btn-test-api" class="btn-soft" style="width:100%;" data-action="test-api">
+          🔌 Tester la connexion IA
+        </button>
+
+        <div style="border-top:1px solid rgba(42,92,69,0.08); padding-top:8px; display:flex; flex-direction:column; gap:6px;">
+          <label for="set-apikey" style="font-size:11.5px; font-weight:700; color:var(--forest-muted);">
+            Remplacer la clé API (optionnel) :
+          </label>
+          <input type="password" id="set-apikey" placeholder="AQ.... ou AIzaSy..."
+                 style="width:100%; padding:11px 13px; border-radius:14px; background:#FFFFFF; border:1px solid var(--sage-border); font-size:13px; font-weight:700; outline:none;" />
+          <button type="button" class="btn-flora" data-action="save-apikey">Enregistrer la clé</button>
+        </div>
+
+        <button type="button" class="btn-soft" style="width:100%; font-size:12px; color:#A62658;" data-action="reset-all">
+          🔄 Réinitialiser les plantes modèles
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIQUE JAVASCRIPT MODULAIRE & DOUBLE ROUTAGE GEMINI / VERTEX AI      -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      const DEFAULT_GEMINI_API_KEY = "AQ.Ab8RN6KRGUsov3EZH76ssPkQ67aXU4LOYbiJjG0mhtChA0t7WQ";
+      const DAY_MS = 86400000;
+
+      // =========================================================================
+      // 1. STOCKAGE SÉCURISÉ (TRY/CATCH + REPLI MÉMOIRE POUR IFRAME SANDBOX)
+      // =========================================================================
+      const SafeStorage = {
+        memory: {},
+        getItem(key) {
+          try {
+            return window.localStorage.getItem(key);
+          } catch (e) {
+            return Object.prototype.hasOwnProperty.call(this.memory, key) ? this.memory[key] : null;
+          }
+        },
+        setItem(key, val) {
+          this.memory[key] = String(val);
+          try {
+            window.localStorage.setItem(key, String(val));
+          } catch (e) {}
+        }
+      };
+
+      // =========================================================================
+      // 2. GÉNÉRATEUR D'ICÔNE iOS LIQUID GLASS (512x512 PNG + MANIFEST PWA)
+      // =========================================================================
+      function setupIosPwaAssets() {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+
+          // Fond dégradé serre enchantée rose fraise & vert aile de fée
+          const bgGrad = ctx.createLinearGradient(0, 0, 512, 512);
+          bgGrad.addColorStop(0, '#FFE3EE');
+          bgGrad.addColorStop(0.5, '#F7F4EE');
+          bgGrad.addColorStop(1, '#DFF7C6');
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, 512, 512);
+
+          // Bulle Liquid Glass centrale
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(48, 48, 416, 416, 110);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+          ctx.fill();
+          ctx.lineWidth = 6;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+          ctx.stroke();
+          ctx.restore();
+
+          // Ailes de fée vert citron iridescentes
+          ctx.save();
+          const wingGrad = ctx.createLinearGradient(100, 120, 412, 340);
+          wingGrad.addColorStop(0, '#DFF7C6');
+          wingGrad.addColorStop(1, '#98E852');
+          ctx.fillStyle = wingGrad;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 5;
+
+          // Aile gauche
+          ctx.beginPath();
+          ctx.moveTo(256, 265);
+          ctx.bezierCurveTo(150, 230, 85, 145, 130, 115);
+          ctx.bezierCurveTo(175, 85, 235, 180, 256, 265);
+          ctx.fill();
+          ctx.stroke();
+
+          // Aile droite
+          ctx.beginPath();
+          ctx.moveTo(256, 265);
+          ctx.bezierCurveTo(362, 230, 427, 145, 382, 115);
+          ctx.bezierCurveTo(337, 85, 277, 180, 256, 265);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+
+          // Fleur / Rose centrale
+          ctx.save();
+          const roseGrad = ctx.createRadialGradient(256, 265, 15, 256, 265, 95);
+          roseGrad.addColorStop(0, '#FF9EC2');
+          roseGrad.addColorStop(1, '#FF639A');
+          ctx.fillStyle = roseGrad;
+          ctx.beginPath();
+          ctx.arc(256, 275, 76, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.stroke();
+
+          // Feuilles vert forêt
+          ctx.fillStyle = '#2A5C45';
+          ctx.beginPath();
+          ctx.ellipse(195, 335, 36, 18, -0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.ellipse(317, 335, 36, 18, 0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Poussière d'or scintillante
+          ctx.fillStyle = '#E5A93B';
+          [[145, 365, 8], [375, 355, 9], [160, 185, 6], [355, 185, 7]].forEach(([x, y, r]) => {
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          const pngUrl = canvas.toDataURL('image/png');
+          const iconLink = document.getElementById('apple-touch-icon-link');
+          if (iconLink) iconLink.href = pngUrl;
+
+          const manifest = {
+            name: 'Flora — Jardin Enchanté',
+            short_name: 'Flora',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#F7F4EE',
+            theme_color: '#F7F4EE',
+            icons: [{ src: pngUrl, sizes: '512x512', type: 'image/png' }]
+          };
+          const manifestUrl = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+          const manLink = document.getElementById('manifest-link');
+          if (manLink) manLink.href = manifestUrl;
+        } catch (e) {}
+      }
+
+      // =========================================================================
+      // 3. ILLUSTRATIONS BOTANIQUES & ICÔNES 3D ARGILE SVG (DIMENSIONS EXPLICITES)
+      // =========================================================================
+      const SvgAssets = {
+        fairyWingLeft() {
+          return `<svg width="26" height="22" viewBox="0 0 52 44" aria-hidden="true">
+            <defs>
+              <linearGradient id="wingLGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#DFF7C6" stop-opacity="0.95"/>
+                <stop offset="100%" stop-color="#A9F062" stop-opacity="0.78"/>
+              </linearGradient>
+            </defs>
+            <path d="M48 28 C26 24, 6 10, 12 4 C18 -1, 36 10, 48 28 Z" fill="url(#wingLGrad)" stroke="#62B84A" stroke-width="1.3"/>
+            <path d="M46 31 C30 34, 14 38, 17 30 C19 24, 34 27, 46 31 Z" fill="url(#wingLGrad)" stroke="#62B84A" stroke-width="1.2"/>
+            <path d="M42 25 C28 19, 17 12, 14 7" stroke="#FFFFFF" stroke-width="1" fill="none" opacity="0.85"/>
+          </svg>`;
+        },
+
+        fairyWingRight() {
+          return `<svg width="26" height="22" viewBox="0 0 52 44" aria-hidden="true">
+            <defs>
+              <linearGradient id="wingRGrad" x1="1" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#DFF7C6" stop-opacity="0.95"/>
+                <stop offset="100%" stop-color="#A9F062" stop-opacity="0.78"/>
+              </linearGradient>
+            </defs>
+            <path d="M4 28 C26 24, 46 10, 40 4 C34 -1, 16 10, 4 28 Z" fill="url(#wingRGrad)" stroke="#62B84A" stroke-width="1.3"/>
+            <path d="M6 31 C22 34, 38 38, 35 30 C33 24, 18 27, 6 31 Z" fill="url(#wingRGrad)" stroke="#62B84A" stroke-width="1.2"/>
+            <path d="M10 25 C24 19, 35 12, 38 7" stroke="#FFFFFF" stroke-width="1" fill="none" opacity="0.85"/>
+          </svg>`;
+        },
+
+        filigreeLeft() {
+          return `<svg width="42" height="28" viewBox="0 0 84 56" aria-hidden="true">
+            <path d="M4 44 C22 42, 34 20, 62 24 C72 26, 78 20, 80 14" fill="none" stroke="#539E5C" stroke-width="1.8" stroke-linecap="round"/>
+            <ellipse cx="34" cy="24" rx="7" ry="4" transform="rotate(-30 34 24)" fill="#8CE268"/>
+            <circle cx="18" cy="28" r="7.5" fill="#FF89B4"/>
+            <circle cx="18" cy="28" r="4" fill="#FF639A"/>
+            <path d="M54 31 C58 31, 60 36, 54 41 C48 36, 50 31, 54 31 Z" fill="#F03A68"/>
+            <path d="M51 31 Q54 34 57 31" fill="none" stroke="#48A868" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="68" cy="14" r="2" fill="#E5A93B"/>
+          </svg>`;
+        },
+
+        filigreeRight() {
+          return `<svg width="42" height="28" viewBox="0 0 84 56" aria-hidden="true">
+            <path d="M80 44 C62 42, 50 20, 22 24 C12 26, 6 20, 4 14" fill="none" stroke="#539E5C" stroke-width="1.8" stroke-linecap="round"/>
+            <ellipse cx="50" cy="24" rx="7" ry="4" transform="rotate(30 50 24)" fill="#8CE268"/>
+            <circle cx="66" cy="28" r="7.5" fill="#FF89B4"/>
+            <circle cx="66" cy="28" r="4" fill="#FF639A"/>
+            <path d="M30 31 C34 31, 36 36, 30 41 C24 36, 26 31, 30 31 Z" fill="#F03A68"/>
+            <path d="M27 31 Q30 34 33 31" fill="none" stroke="#48A868" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="16" cy="14" r="2" fill="#E5A93B"/>
+          </svg>`;
+        },
+
+        botanicalCrest() {
+          return `<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M32 34 C12 24, 5 10, 17 7 C25 5, 30 20, 32 34 Z" fill="#A9F062" stroke="#FFFFFF" stroke-width="2"/>
+            <path d="M32 34 C52 24, 59 10, 47 7 C39 5, 34 20, 32 34 Z" fill="#A9F062" stroke="#FFFFFF" stroke-width="2"/>
+            <path d="M32 22 C41 22, 45 34, 32 49 C19 34, 23 22, 32 22 Z" fill="#FF639A"/>
+            <path d="M24 23 Q32 28 40 23 Q35 18 32 21 Q29 18 24 23 Z" fill="#48A868"/>
+            <circle cx="14" cy="44" r="2.2" fill="#E5A93B"/>
+            <circle cx="50" cy="42" r="2.2" fill="#E5A93B"/>
+          </svg>`;
+        },
+
+        clayWater() {
+          return `<svg width="26" height="26" viewBox="0 0 64 64"><rect x="22" y="26" width="22" height="20" rx="6" fill="#D4846A"/><path d="M44 30 C52 30, 52 42, 44 42" fill="none" stroke="#B86B52" stroke-width="4" stroke-linecap="round"/><path d="M22 36 L11 26" stroke="#D4846A" stroke-width="5" stroke-linecap="round"/><circle cx="9" cy="34" r="2.3" fill="#63A4E8"/><circle cx="7" cy="41" r="2.3" fill="#63A4E8"/></svg>`;
+        },
+        clayFert() {
+          return `<svg width="26" height="26" viewBox="0 0 64 64"><rect x="22" y="20" width="18" height="28" rx="6" fill="#669977"/><rect x="25" y="14" width="12" height="7" rx="2.5" fill="#A6C4AF"/><circle cx="44" cy="44" r="4" fill="#E0C9A6"/></svg>`;
+        },
+        clayRepot() {
+          return `<svg width="26" height="26" viewBox="0 0 64 64"><path d="M24 34 H44 L41 48 H27 Z" fill="#C97A5E"/><rect x="22" y="30" width="24" height="5" rx="2" fill="#B5654A"/><path d="M34 30 V20" stroke="#4D8C63" stroke-width="3" stroke-linecap="round"/><ellipse cx="29" cy="21" rx="5" ry="3" transform="rotate(-25 29 21)" fill="#6FB384"/><ellipse cx="39" cy="19" rx="5" ry="3" transform="rotate(25 39 19)" fill="#4D8C63"/></svg>`;
+        },
+        clayPrune() {
+          return `<svg width="26" height="26" viewBox="0 0 64 64"><line x1="32" y1="48" x2="32" y2="20" stroke="#5A8F69" stroke-width="4" stroke-linecap="round"/><ellipse cx="27" cy="20" rx="6" ry="3.5" transform="rotate(-30 27 20)" fill="#75B586"/><path d="M22 36 L44 26 M22 26 L44 36" stroke="#8C999E" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+        },
+        claySun() {
+          return `<svg width="26" height="26" viewBox="0 0 64 64"><circle cx="32" cy="32" r="12" fill="#E5BE5C"/><g stroke="#E5BE5C" stroke-width="4" stroke-linecap="round"><line x1="32" y1="12" x2="32" y2="16"/><line x1="32" y1="48" x2="32" y2="52"/><line x1="12" y1="32" x2="16" y2="32"/><line x1="48" y1="32" x2="52" y2="32"/></g></svg>`;
+        },
+        clayTemp() {
+          return `<svg width="26" height="26" viewBox="0 0 64 64"><rect x="33" y="14" width="10" height="28" rx="5" fill="#E6ECE8" stroke="#B8C7BE" stroke-width="2"/><circle cx="38" cy="42" r="7" fill="#C96A54"/><line x1="38" y1="26" x2="38" y2="40" stroke="#C96A54" stroke-width="4" stroke-linecap="round"/></svg>`;
+        },
+        clayHumid() {
+          return `<svg width="26" height="26" viewBox="0 0 64 64"><rect x="22" y="28" width="20" height="16" rx="8" fill="#F2EFE9" stroke="#D6CFC4" stroke-width="2"/><path d="M32 28 C32 22, 36 18, 32 13" fill="none" stroke="#9BBAD6" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+        },
+        clayBook() {
+          return `<svg width="24" height="24" viewBox="0 0 64 64"><path d="M12 24 L32 30 L52 24 V46 L32 52 L12 46 Z" fill="#D48166"/><path d="M15 22 L32 27 L49 22 V43 L32 48 L15 43 Z" fill="#F7F2EA"/><path d="M32 27 V16" stroke="#569466" stroke-width="3.2" stroke-linecap="round"/><path d="M32 18 C32 12, 24 10, 21 14 C19 17, 26 19, 32 18 Z" fill="#7BC08B"/></svg>`;
+        },
+        clayCheck() {
+          return `<svg width="24" height="24" viewBox="0 0 64 64"><rect x="16" y="34" width="32" height="12" rx="4" fill="#9BBF9E"/><rect x="16" y="24" width="32" height="12" rx="4" fill="#B8D6BA"/><rect x="16" y="15" width="32" height="15" rx="5" fill="#F2F7F2" stroke="#9BBF9E" stroke-width="2"/><path d="M25 23 L30 28 L40 18" fill="none" stroke="#3D7A56" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        },
+        clayXp() {
+          return `<svg width="24" height="24" viewBox="0 0 64 64"><circle cx="32" cy="32" r="20" fill="#E6C37A"/><circle cx="32" cy="32" r="15" fill="#F4D896"/><text x="32" y="37" text-anchor="middle" font-weight="800" font-size="13" fill="#9E711E">XP</text></svg>`;
+        }
+      };
+
+      function buildPlantDataUri(speciesKey) {
+        const maps = {
+          ficus: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#E3EDE1"/><circle cx="200" cy="110" r="88" fill="#FFFFFF" opacity="0.55"/><path d="M152 175 H248 L240 238 H160 Z" fill="#F2EDE4" stroke="#CFC7BA" stroke-width="3"/><path d="M192 175 C190 148, 195 130, 200 116 C205 130, 210 148, 208 175 Z" fill="#8C6249"/><ellipse cx="166" cy="108" rx="42" ry="26" fill="#2A5C45"/><ellipse cx="234" cy="106" rx="42" ry="26" fill="#1E4735"/><ellipse cx="200" cy="82" rx="50" ry="30" fill="#40916C"/></svg>`,
+          monstera: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#DCEBDC"/><path d="M156 175 H244 L235 238 H165 Z" fill="#F5F0E6" stroke="#D4CCC0" stroke-width="3"/><path d="M200 175 C192 135, 152 112, 134 92 M200 175 C208 130, 245 104, 266 84" stroke="#2A5C45" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="132" cy="92" rx="44" ry="30" transform="rotate(-22 132 92)" fill="#40916C"/><ellipse cx="266" cy="86" rx="46" ry="32" transform="rotate(20 266 86)" fill="#2A5C45"/><ellipse cx="200" cy="72" rx="42" ry="28" fill="#52B788"/></svg>`,
+          pilea: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#FFE3EE"/><path d="M160 175 H240 L232 238 H168 Z" fill="#FF8BB7" stroke="#E25A8E" stroke-width="3"/><line x1="200" y1="175" x2="200" y2="112" stroke="#3B7A57" stroke-width="5" stroke-linecap="round"/><circle cx="154" cy="116" r="22" fill="#52B788"/><circle cx="246" cy="114" r="22" fill="#40916C"/><circle cx="176" cy="84" r="20" fill="#74C69D"/><circle cx="226" cy="86" r="20" fill="#52B788"/><circle cx="200" cy="66" r="18" fill="#95D5B2"/></svg>`,
+          calathea: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#DFF7C6"/><path d="M158 176 H242 L234 238 H166 Z" fill="#EFEAE2" stroke="#D1C7B8" stroke-width="3"/><ellipse cx="148" cy="105" rx="42" ry="28" transform="rotate(-20 148 105)" fill="#52B788" stroke="#FFFFFF" stroke-width="2.5"/><ellipse cx="252" cy="105" rx="42" ry="28" transform="rotate(20 252 105)" fill="#40916C" stroke="#FFFFFF" stroke-width="2.5"/><ellipse cx="200" cy="82" rx="44" ry="30" fill="#74C69D" stroke="#FFFFFF" stroke-width="2.5"/></svg>`,
+          orchidee: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#FDF2D6"/><path d="M162 178 H238 L230 238 H170 Z" fill="#FFFFFF" stroke="#E5D4DC" stroke-width="3"/><ellipse cx="168" cy="174" rx="30" ry="10" fill="#2A5C45"/><ellipse cx="232" cy="174" rx="30" ry="10" fill="#40916C"/><path d="M200 178 C200 132, 212 92, 196 62" stroke="#3B7A57" stroke-width="4" fill="none"/><circle cx="196" cy="66" r="16" fill="#FF8BB7"/><circle cx="196" cy="66" r="6" fill="#FFE082"/><circle cx="210" cy="100" r="15" fill="#FF639A"/><circle cx="210" cy="100" r="5" fill="#FFE082"/></svg>`
+        };
+        const raw = maps[speciesKey] || maps.ficus;
+        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(raw)}`;
+      }
+
+      function buildLessonBannerUri(colorHex) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="150" viewBox="0 0 400 150"><rect width="400" height="150" fill="${colorHex}"/><circle cx="320" cy="30" r="80" fill="#FFFFFF" opacity="0.14"/><ellipse cx="75" cy="84" rx="54" ry="30" transform="rotate(-22 75 84)" fill="#88B892" opacity="0.55"/></svg>`;
+        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      }
+
+      // =========================================================================
+      // 4. ROUTEUR IA MULTIMODAL (VERTEX AI EXPRESS AQ. + AI STUDIO AIzaSy)
+      // =========================================================================
+      async function callGeminiVision(prompt, base64Image = null, mimeType = 'image/jpeg') {
+        const customKey = (SafeStorage.getItem('flora_v4_key') || '').trim();
+        const apiKey = customKey || DEFAULT_GEMINI_API_KEY;
+        const encodedKey = encodeURIComponent(apiKey);
+
+        const parts = [{ text: prompt }];
+        if (base64Image) {
+          parts.push({ inlineData: { mimeType, data: base64Image } });
+        }
+
+        const payload = {
+          contents: [{ role: 'user', parts }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0.35
+          }
+        };
+
+        const endpoints = apiKey.startsWith('AQ.')
+          ? [
+              `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodedKey}`,
+              `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.0-flash:generateContent?key=${encodedKey}`
+            ]
+          : [
+              `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodedKey}`,
+              `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodedKey}`
+            ];
+
+        let lastError = null;
+        for (let i = 0; i < endpoints.length; i++) {
+          try {
+            const resp = await fetch(endpoints[i], {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+
+            if (resp.status === 404 && i < endpoints.length - 1) {
+              continue;
+            }
+            if (!resp.ok) {
+              const errTxt = await resp.text().catch(() => '');
+              throw new Error(`HTTP ${resp.status}: ${errTxt.slice(0, 140)}`);
+            }
+
+            const data = await resp.json();
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (!rawText) throw new Error('Réponse vide du modèle.');
+
+            const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+            return JSON.parse(cleanJson);
+          } catch (err) {
+            lastError = err;
+          }
+        }
+        throw lastError || new Error('Impossible de joindre le service botanique IA.');
+      }
+
+      // =========================================================================
+      // 5. DONNÉES INITIALES (3 PLANTES + 3 MODÈLES SCAN + 11 CHAPITRES GUIDES)
+      // =========================================================================
+      const INITIAL_PLANTS = [
+        {
+          id: 'p-ficus',
+          commonName: 'Ficus bonsaï',
+          scientificName: 'Ficus microcarpa',
+          environment: 'Intérieur',
+          difficulty: 'Facile',
+          family: 'Moraceae',
+          favorite: true,
+          healthStatus: 'healthy',
+          healthLabel: 'Feuillage brillant ✨',
+          wateringDays: 5,
+          lastWateredAt: Date.now() - 5.2 * DAY_MS,
+          fertilizeText: 'Tous les 21 jours',
+          repotText: 'Tous les 24 mois',
+          pruningMonths: [2, 3, 4, 5, 6, 7, 8, 9],
+          aboutText: 'Le Ficus microcarpa, souvent vendu sous le nom de « ficus ginseng » pour sa base de tronc renflée, est une plante tropicale élégante originaire d’Asie. Il apprécie une lumière vive mais indirecte et une humidité ambiante correcte. Son feuillage persistant, petit, ovale et brillant, le rend idéal pour apporter une touche zen.',
+          tips: [
+            { title: 'Arrosage', text: 'Arrosez lorsque les 2 à 3 cm supérieurs de terre sont secs, environ tous les 5 jours en croissance. Ne laissez jamais la motte sécher complètement.' },
+            { title: 'Lumière', text: 'Installez-le près d’une fenêtre lumineuse sans soleil brûlant l’après-midi.' },
+            { title: 'Humidité', text: 'Brumisez légèrement son feuillage le matin avec de l’eau non calcaire.' },
+            { title: 'Rempotage', text: 'Rempotez tous les 24 mois au printemps dans un terreau drainant.' }
+          ],
+          lightText: 'Lumière vive',
+          tempText: '15–28 °C',
+          humidText: '50–70 %',
+          toxicPets: true,
+          toxicHumans: true,
+          varieties: ["Ficus microcarpa 'Green Island'", "Ficus microcarpa 'Moclame'", "Ficus microcarpa 'Tiger Bark'"],
+          imageUrl: buildPlantDataUri('ficus')
+        },
+        {
+          id: 'p-monstera',
+          commonName: 'Monstera délicieuse',
+          scientificName: 'Monstera deliciosa',
+          environment: 'Intérieur',
+          difficulty: 'Facile',
+          family: 'Araceae',
+          favorite: false,
+          healthStatus: 'healthy',
+          healthLabel: 'En pleine croissance 🌿',
+          wateringDays: 7,
+          lastWateredAt: Date.now() - 2.1 * DAY_MS,
+          fertilizeText: 'Tous les 14 jours',
+          repotText: 'Tous les 18 mois',
+          pruningMonths: [3, 4, 5, 6, 7],
+          aboutText: 'Originaire des forêts tropicales d’Amérique centrale, la Monstera deliciosa est célèbre pour ses grandes feuilles découpées en cœur. Ses perforations naturelles laissent passer la lumière et l’air.',
+          tips: [
+            { title: 'Arrosage', text: 'Laissez sécher la moitié supérieure du terreau entre deux arrosages généreux.' },
+            { title: 'Lumière', text: 'Offrez-lui une lumière vive indirecte pour stimuler l’apparition des feuilles découpées.' },
+            { title: 'Humidité', text: 'Dépoussiérez ses grandes feuilles avec un linge humide chaque mois.' },
+            { title: 'Rempotage', text: 'Ajoutez un tuteur en fibre de coco lors du rempotage tous les 18 mois.' }
+          ],
+          lightText: 'Vive indirecte',
+          tempText: '18–27 °C',
+          humidText: '60–80 %',
+          toxicPets: true,
+          toxicHumans: true,
+          varieties: ["Monstera deliciosa 'Thai Constellation'", "Monstera deliciosa 'Albo'", "Monstera adansonii"],
+          imageUrl: buildPlantDataUri('monstera')
+        },
+        {
+          id: 'p-pilea',
+          commonName: 'Pilea peperomioides',
+          scientificName: 'Pilea peperomioides',
+          environment: 'Intérieur',
+          difficulty: 'Très facile',
+          family: 'Urticaceae',
+          favorite: true,
+          healthStatus: 'healthy',
+          healthLabel: 'Feuilles bien rondes 🌸',
+          wateringDays: 6,
+          lastWateredAt: Date.now() - 1.2 * DAY_MS,
+          fertilizeText: 'Tous les 28 jours',
+          repotText: 'Tous les 12 mois',
+          pruningMonths: [2, 3, 4, 5],
+          aboutText: 'Le Pilea peperomioides séduit par ses feuilles rondes d’un vert tendre portées par de fins pétioles. Il produit régulièrement de petits rejets faciles à bouturer.',
+          tips: [
+            { title: 'Arrosage', text: 'Attendez que la surface du terreau soit sèche ; ses feuilles tombent légèrement quand il a soif.' },
+            { title: 'Lumière', text: 'Tournez le pot d’un quart de tour chaque semaine pour garder une silhouette symétrique.' },
+            { title: 'Humidité', text: 'Une humidité ambiante standard lui convient parfaitement.' },
+            { title: 'Rempotage', text: 'Rempotez chaque printemps dans un mélange aéré avec perlite.' }
+          ],
+          lightText: 'Lumière douce',
+          tempText: '16–25 °C',
+          humidText: '45–65 %',
+          toxicPets: false,
+          toxicHumans: false,
+          varieties: ["Pilea peperomioides 'Sugar'", "Pilea peperomioides 'Mojito'", "Pilea involucrata"],
+          imageUrl: buildPlantDataUri('pilea')
+        }
+      ];
+
+      const DEMO_SCANS = {
+        calathea: {
+          commonName: 'Calathea Orbifolia',
+          scientificName: 'Calathea orbifolia',
+          environment: 'Intérieur',
+          difficulty: 'Intermédiaire',
+          family: 'Marantaceae',
+          favorite: false,
+          healthStatus: 'healthy',
+          healthLabel: 'Feuillage strié sain ✨',
+          wateringDays: 5,
+          fertilizeText: 'Tous les 21 jours',
+          repotText: 'Tous les 18 mois',
+          pruningMonths: [3, 4, 5, 6],
+          aboutText: 'Le Calathea orbifolia arbore de larges feuilles rondes rayées d’argent et de vert tendre. Le soir, il replie délicatement ses feuilles vers le haut.',
+          tips: [
+            { title: 'Arrosage', text: 'Utilisez de l’eau filtrée ou reposée 24 h pour éviter de brunir les bords.' },
+            { title: 'Lumière', text: 'Mi-ombre lumineuse, jamais de soleil direct.' },
+            { title: 'Humidité', text: 'Posez le pot sur des billes d’argile humides (60–80 %).' },
+            { title: 'Rempotage', text: 'Rempotez au printemps dans un terreau riche et drainant.' }
+          ],
+          lightText: 'Mi-ombre lumineuse',
+          tempText: '18–26 °C',
+          humidText: '60–80 %',
+          toxicPets: false,
+          toxicHumans: false,
+          varieties: ["Calathea orbifolia 'Round Leaf'", "Calathea makoyana", "Calathea zebrina"],
+          imageUrl: buildPlantDataUri('calathea')
+        },
+        orchidee: {
+          commonName: 'Orchidée Phalaenopsis',
+          scientificName: 'Phalaenopsis aphrodite',
+          environment: 'Intérieur',
+          difficulty: 'Facile',
+          family: 'Orchidaceae',
+          favorite: true,
+          healthStatus: 'healthy',
+          healthLabel: 'Floraison éclatante 🌸',
+          wateringDays: 8,
+          fertilizeText: 'Tous les 14 jours',
+          repotText: 'Tous les 24 mois',
+          pruningMonths: [8, 9, 10],
+          aboutText: 'Plante épiphyte gracieuse poussant sur l’écorce des arbres tropicaux, l’orchidée Phalaenopsis offre une floraison durable dans un pot transparent.',
+          tips: [
+            { title: 'Arrosage', text: 'Baignez le pot 10 minutes dans une eau tiède non calcaire quand les racines deviennent gris argenté.' },
+            { title: 'Lumière', text: 'Lumière douce filtrée près d’une fenêtre.' },
+            { title: 'Humidité', text: 'Maintenez une atmosphère humide sans mouiller le cœur des feuilles.' },
+            { title: 'Rempotage', text: 'Utilisez uniquement des écorces de pin calibrées.' }
+          ],
+          lightText: 'Lumière douce',
+          tempText: '18–25 °C',
+          humidText: '55–75 %',
+          toxicPets: false,
+          toxicHumans: false,
+          varieties: ["Phalaenopsis 'Mini Mark'", "Phalaenopsis 'Pink Diamond'", "Phalaenopsis bellina"],
+          imageUrl: buildPlantDataUri('orchidee')
+        },
+        adansonii: {
+          commonName: 'Monstera Adansonii',
+          scientificName: 'Monstera adansonii',
+          environment: 'Intérieur',
+          difficulty: 'Facile',
+          family: 'Araceae',
+          favorite: false,
+          healthStatus: 'healthy',
+          healthLabel: 'Liane vigoureuse 🍃',
+          wateringDays: 6,
+          fertilizeText: 'Tous les 14 jours',
+          repotText: 'Tous les 18 mois',
+          pruningMonths: [2, 3, 4, 5, 6],
+          aboutText: 'Liane tropicale charmante aux feuilles ovales ajourées, idéale en suspension retombante ou palissée le long d’un tuteur.',
+          tips: [
+            { title: 'Arrosage', text: 'Laissez sécher les 3 premiers centimètres de substrat entre deux arrosages.' },
+            { title: 'Lumière', text: 'Lumière vive indirecte à moins d’un mètre d’une fenêtre.' },
+            { title: 'Humidité', text: 'Brumisez régulièrement le feuillage en été.' },
+            { title: 'Rempotage', text: 'Substrat léger composé de terreau, écorces et perlite.' }
+          ],
+          lightText: 'Vive indirecte',
+          tempText: '17–27 °C',
+          humidText: '55–75 %',
+          toxicPets: true,
+          toxicHumans: true,
+          varieties: ["Monstera adansonii 'Laniata'", "Monstera adansonii 'Archipelago'", "Monstera obliqua"],
+          imageUrl: buildPlantDataUri('monstera')
+        }
+      };
+
+      const GUIDES_CHAPTERS = [
+        {
+          id: 'g-1', cat: 'bases', level: 'Niveau 1 · Les bases', emoji: '👀', color: '#344938', readTime: '3 min', xp: 110,
+          title: 'Observer sa plante',
+          quote: '« Une plante ne parle pas, mais elle réagit à tout ce qui lui arrive : à l’eau, à la lumière, à la chaleur. Apprendre à lire ses feuilles, c’est savoir quoi faire avant qu’il ne soit trop tard. »',
+          steps: [
+            { title: 'Pourquoi les feuilles parlent', body: 'Les feuilles sont les capteurs de ta plante : dès que l’eau ou la lumière change, elles modifient leur couleur ou leur fermeté.', tip: 'Prends 30 secondes deux fois par semaine pour toucher une feuille et soupeser le pot.' },
+            { title: 'Feuilles jaunes et molles : trop d’eau', body: 'Un terreau détrempé prive les racines d’oxygène. Les feuilles deviennent jaune terne et molles.', tip: 'Enfonce ton doigt sur 3 cm avant d’arroser : si c’est humide, attends encore.' },
+            { title: 'Feuilles sèches qui pendent : la soif', body: 'Quand la plante manque d’eau, ses feuilles s’affaissent vers le bas et leurs bords sèchent.', tip: 'Un arrosage complet redresse les feuilles en quelques heures.' },
+            { title: 'Tiges longues et pâles : le manque de lumière', body: 'La plante s’étire vers la fenêtre avec de grands espaces entre des feuilles plus petites.', tip: 'Rapproche-la d’une fenêtre lumineuse.' },
+            { title: 'Taches sèches et décolorées : le coup de soleil', body: 'Des plaques beige clair apparaissent sur les feuilles exposées au soleil direct derrière une vitre.', tip: 'Filtre le soleil d’été avec un voilage léger.' },
+            { title: 'Le dessous des feuilles', body: 'Le revers abrite les pores respiratoires mais aussi les petits parasites discrets.', tip: 'Inspecte le dessous de 2 ou 3 feuilles à chaque arrosage.' }
+          ],
+          quiz: [
+            { q: 'Que signifie une feuille jaune et molle sur terreau humide ?', opts: ['Excès d’arrosage', 'Manque de soleil', 'Pot trop grand'], ok: 0, exp: 'Les racines manquent d’oxygène dans un terreau détrempé.' },
+            { q: 'Comment reconnaît-on une plante qui a soif ?', opts: ['Feuilles sèches qui pendent', 'Feuilles bleu foncé', 'Bulles sur la terre'], ok: 0, exp: 'La baisse de pression interne fait pendre le feuillage.' },
+            { q: 'Pourquoi les tiges s’allongent-elles avec des feuilles pâles ?', opts: ['Manque de lumière', 'Trop d’eau', 'Trop d’engrais'], ok: 0, exp: 'C’est l’étiolement : la plante cherche la lumière.' },
+            { q: 'À quoi ressemble un coup de soleil sur une feuille ?', opts: ['Plaques sèches beige ou blanches', 'Gouttes sucrées', 'Racines aériennes'], ok: 0, exp: 'Les rayons directs brûlent la chlorophylle.' },
+            { q: 'Pourquoi vérifier le dessous des feuilles ?', opts: ['Les parasites s’y cachent', 'Pour mesurer le pot', 'Pour voir l’eau'], ok: 0, exp: 'Les acariens et cochenilles s’installent au revers.' },
+            { q: 'Quel réflexe évite le sur-arrosage ?', opts: ['Tester la terre au doigt sur 3 cm', 'Arroser à date fixe', 'Ajouter de l’engrais'], ok: 0, exp: 'Toujours vérifier l’humidité avant d’arroser.' }
+          ]
+        },
+        {
+          id: 'g-2', cat: 'bases', level: 'Niveau 1 · Les bases', emoji: '☀️', color: '#4B4732', readTime: '4 min', xp: 120,
+          title: 'La lumière',
+          quote: '« À deux mètres d’une fenêtre, l’intensité lumineuse chute déjà de plus de 70 %. »',
+          steps: [
+            { title: 'Lumière vive indirecte', body: 'La majorité des plantes tropicales aiment une grande clarté sans rayons directs brûlants.', tip: 'Place tes plantes à moins d’un mètre d’une fenêtre.' },
+            { title: 'Le test de l’ombre', body: 'Place ta main devant la plante : une ombre floue indique une lumière indirecte parfaite.', tip: 'Une ombre très nette signifie soleil direct.' }
+          ],
+          quiz: [
+            { q: 'Dans le test de la main, qu’indique une ombre douce et floue ?', opts: ['Une lumière indirecte idéale', 'Une obscurité totale', 'Un manque d’eau'], ok: 0, exp: 'La lumière est vive et bien filtrée.' }
+          ]
+        },
+        {
+          id: 'g-3', cat: 'bases', level: 'Niveau 1 · Les bases', emoji: '💧', color: '#2D4552', readTime: '4 min', xp: 120,
+          title: 'L’arrosage',
+          quote: '« Arrose généreusement pour humidifier toute la motte, puis vide toujours la soucoupe après 15 minutes. »',
+          steps: [
+            { title: 'Arroser en profondeur', body: 'Verse l’eau jusqu’à ce qu’elle s’écoule par les trous de drainage.', tip: 'Évite les petits verres d’eau superficiels.' },
+            { title: 'Vider la soucoupe', body: 'L’eau stagnante au fond du cache-pot asphyxie les racines.', tip: 'Vide le surplus 15 minutes après l’arrosage.' }
+          ],
+          quiz: [
+            { q: 'Combien de temps maximum laisser l’eau dans la soucoupe ?', opts: ['15 minutes', '48 heures', 'Une semaine'], ok: 0, exp: 'Au-delà, les racines risquent de pourrir.' }
+          ]
+        },
+        {
+          id: 'g-4', cat: 'eau', level: 'Niveau 2 · Eau & Sol', emoji: '🚰', color: '#2E4F59', readTime: '3 min', xp: 100,
+          title: 'La bonne eau',
+          quote: '« Une eau à température ambiante reposée 24 h préserve les racines du choc thermique et du chlore. »',
+          steps: [
+            { title: 'Température ambiante', body: 'L’eau froide du robinet stresse les racines tropicales.', tip: 'Remplis ton arrosoir à l’avance pour que l’eau se tempère.' }
+          ],
+          quiz: [
+            { q: 'Quelle eau préfèrent les plantes d’intérieur ?', opts: ['À température ambiante reposée 24 h', 'Glacée', 'Très chaude'], ok: 0, exp: 'Elle évite le choc thermique et laisse le chlore s’évaporer.' }
+          ]
+        },
+        {
+          id: 'g-5', cat: 'eau', level: 'Niveau 2 · Eau & Sol', emoji: '🏺', color: '#4F3B32', readTime: '4 min', xp: 120,
+          title: 'Le bon pot',
+          quote: '« Garde toujours un pot intérieur percé de trous de drainage à l’intérieur de tes jolis cache-pots. »',
+          steps: [
+            { title: 'Les trous de drainage', body: 'Ils permettent à l’excès d’eau de s’échapper et aux racines de respirer.', tip: 'Choisis +2 à 4 cm de diamètre au rempotage.' }
+          ],
+          quiz: [
+            { q: 'Pourquoi un pot doit-il être percé au fond ?', opts: ['Pour évacuer l’excès d’eau', 'Pour décorer', 'Pour bloquer les racines'], ok: 0, exp: 'Le drainage empêche l’asphyxie racinaire.' }
+          ]
+        },
+        {
+          id: 'g-6', cat: 'eau', level: 'Niveau 2 · Eau & Sol', emoji: '🪴', color: '#3E372E', readTime: '5 min', xp: 130,
+          title: 'Le terreau',
+          quote: '« En pot, les racines ont autant besoin d’oxygène que d’eau. »',
+          steps: [
+            { title: 'Alléger avec de la perlite', body: 'Ajouter 20 % de perlite ou d’écorces de pin empêche le terreau de se tasser.', tip: 'Idéal pour Monstera, Ficus et Pilea.' }
+          ],
+          quiz: [
+            { q: 'À quoi sert la perlite dans le terreau ?', opts: ['À aérer le substrat', 'À colorer les feuilles', 'À remplacer l’eau'], ok: 0, exp: 'Elle maintient une structure légère et drainante.' }
+          ]
+        },
+        {
+          id: 'g-7', cat: 'eau', level: 'Niveau 2 · Climat', emoji: '🌫️', color: '#354E4B', readTime: '3 min', xp: 100,
+          title: 'Brumiser ou ne pas brumiser',
+          quote: '« Un plateau de billes d’argile humides offre une humidité durable sans mouiller le feuillage. »',
+          steps: [
+            { title: 'Billes d’argile humides', body: 'L’évaporation douce crée un microclimat tropical autour de la plante.', tip: 'Ne brumise jamais les feuilles veloutées.' }
+          ],
+          quiz: [
+            { q: 'Comment augmenter durablement l’humidité autour d’une plante ?', opts: ['Plateau de billes d’argile humides', 'Poser sur un radiateur', 'Fermer les rideaux'], ok: 0, exp: 'L’eau s’évapore doucement autour du feuillage.' }
+          ]
+        },
+        {
+          id: 'g-8', cat: 'soin', level: 'Niveau 3 · Nutrition', emoji: '🍼', color: '#2F4A3D', readTime: '4 min', xp: 120,
+          title: 'À quoi sert l’engrais',
+          quote: '« L’engrais accompagne la croissance du printemps à l’été, toujours sur terreau déjà humide. »',
+          steps: [
+            { title: 'Comprendre N-P-K', body: 'Azote (N) pour les feuilles, Phosphore (P) pour les racines, Potassium (K) pour la vitalité.', tip: 'Fertilise d’avril à septembre uniquement.' }
+          ],
+          quiz: [
+            { q: 'Sur quel terreau applique-t-on l’engrais liquide ?', opts: ['Déjà légèrement humide', 'Complètement sec', 'Gelé'], ok: 0, exp: 'Sur terre sèche, l’engrais brûle les radicelles.' }
+          ]
+        },
+        {
+          id: 'g-9', cat: 'soin', level: 'Niveau 3 · Croissance', emoji: '🌱', color: '#3B4A35', readTime: '5 min', xp: 140,
+          title: 'Comment bien rempoter',
+          quote: '« Le printemps est la saison idéale pour offrir un nouveau pot à tes plantes à l’étroit. »',
+          steps: [
+            { title: 'Tropicales vs Cactus', body: 'Arrose immédiatement une plante tropicale rempotée, mais attends 5 à 7 jours pour un cactus.', tip: 'Les racines de cactus doivent cicatriser avant le premier arrosage.' }
+          ],
+          quiz: [
+            { q: 'Combien de jours attendre avant d’arroser un cactus rempoté ?', opts: ['5 à 7 jours', '0 jour', '3 mois'], ok: 0, exp: 'Cela évite la pourriture des racines fragilisées.' }
+          ]
+        },
+        {
+          id: 'g-10', cat: 'soin', level: 'Niveau 3 · Multiplication', emoji: '✂️', color: '#2F4A3D', readTime: '3 min', xp: 110,
+          title: 'Nettoyer, tailler et bouturer',
+          quote: '« Couper juste au-dessus d’un nœud stimule de nouvelles ramifications. »',
+          steps: [
+            { title: 'Bouturer dans l’eau', body: 'Prélève une tige avec au moins un nœud et place-la dans un verre d’eau claire.', tip: 'Change l’eau chaque semaine.' }
+          ],
+          quiz: [
+            { q: 'D’où partent les racines d’une bouture ?', opts: ['D’un nœud sur la tige', 'Du bout d’une feuille', 'D’un pétale'], ok: 0, exp: 'Les nœuds contiennent les cellules méristématiques.' }
+          ]
+        },
+        {
+          id: 'g-11', cat: 'soin', level: 'Niveau 3 · Protection', emoji: '🐞', color: '#3E4836', readTime: '4 min', xp: 130,
+          title: 'Prévenir et traiter les parasites',
+          quote: '« Isoler toute nouvelle plante 10 jours protège toute ta collection. »',
+          steps: [
+            { title: 'Quarantaine & Savon noir', body: 'En cas de cochenilles ou araignées rouges, douche la plante et vaporise du savon noir dilué le soir.', tip: 'Ne traite jamais en plein soleil.' }
+          ],
+          quiz: [
+            { q: 'Quel est le premier geste face à un parasite ?', opts: ['Isoler la plante atteinte', 'La rapprocher des autres', 'Arrêter la lumière'], ok: 0, exp: 'La quarantaine stoppe la propagation.' }
+          ]
+        }
+      ];
+
+      const SYMPTOMS_LIST = [
+        'Feuilles jaunissantes',
+        'Pointes marron / sèches',
+        'Feuilles molles',
+        'Taches brunes',
+        'Parasites / toiles',
+        'Feuilles pâles'
+      ];
+
+      // =========================================================================
+      // 6. APPLICATION PRINCIPALE (DÉLÉGATION UNIVERSELLE)
+      // =========================================================================
+      const App = {
+        plants: [],
+        logs: [],
+        academy: { readIds: [], xp: 0 },
+        gardenFilter: 'all',
+        guideCat: 'all',
+
+        activePlant: null,
+        activeIsScan: false,
+        aboutFull: false,
+
+        scanDataUrl: null,
+        scanB64: null,
+
+        docPlantId: null,
+        docSymptoms: [],
+        docPhotoB64: null,
+        lastReport: null,
+
+        activeGuideId: null,
+        readStep: 0,
+        quizStep: 0,
+        quizScore: 0,
+        quizLocked: false,
+
+        init() {
+          setupIosPwaAssets();
+
+          this.plants = this.loadJSON('flora_v4_plants', INITIAL_PLANTS);
+          this.logs = this.loadJSON('flora_v4_logs', []);
+          this.academy = this.loadJSON('flora_v4_acad', { readIds: [], xp: 0 });
+
+          if (SafeStorage.getItem('flora_v4_welcomed') === '1') {
+            const wc = document.getElementById('gift-welcome-card');
+            if (wc) wc.classList.add('hidden');
+          }
+
+          if (this.plants.length > 0) this.docPlantId = this.plants[0].id;
+
+          // Ornements botaniques & ailés de l'en-tête
+          document.getElementById('wing-left').innerHTML = SvgAssets.fairyWingLeft();
+          document.getElementById('wing-right').innerHTML = SvgAssets.fairyWingRight();
+          document.getElementById('filigree-left').innerHTML = SvgAssets.filigreeLeft();
+          document.getElementById('filigree-right').innerHTML = SvgAssets.filigreeRight();
+          document.getElementById('garden-emblem-slot').innerHTML = SvgAssets.botanicalCrest();
+          document.getElementById('scan-crest-slot').innerHTML = SvgAssets.botanicalCrest();
+          document.getElementById('qz-win-crest').innerHTML = SvgAssets.botanicalCrest();
+
+          // Icônes 3D style argile
+          document.getElementById('rem-icon-slot').innerHTML = SvgAssets.clayWater();
+          document.getElementById('acad-book-badge').innerHTML = SvgAssets.clayBook();
+          document.getElementById('ico-water').innerHTML = SvgAssets.clayWater();
+          document.getElementById('ico-fert').innerHTML = SvgAssets.clayFert();
+          document.getElementById('ico-repot').innerHTML = SvgAssets.clayRepot();
+          document.getElementById('ico-prune').innerHTML = SvgAssets.clayPrune();
+          document.getElementById('ico-light').innerHTML = SvgAssets.claySun();
+          document.getElementById('ico-temp').innerHTML = SvgAssets.clayTemp();
+          document.getElementById('ico-humid').innerHTML = SvgAssets.clayHumid();
+
+          document.getElementById('gov-ico-read').innerHTML = SvgAssets.clayBook();
+          document.getElementById('gov-ico-quiz').innerHTML = SvgAssets.clayCheck();
+          document.getElementById('gov-ico-xp').innerHTML = SvgAssets.clayXp();
+          document.getElementById('gov-ico-syl').innerHTML = SvgAssets.clayBook();
+
+          this.bindEvents();
+          this.renderAll();
+        },
+
+        loadJSON(key, fallback) {
+          try {
+            const raw = SafeStorage.getItem(key);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed !== null && parsed !== undefined) return parsed;
+            }
+          } catch (e) {}
+          return JSON.parse(JSON.stringify(fallback));
+        },
+
+        saveJSON(key, value) {
+          try { SafeStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+        },
+
+        triggerWaterCelebration() {
+          const layer = document.getElementById('fx-layer');
+          const icons = ['💧', '🌸', '✨', '🌿'];
+          for (let i = 0; i < 12; i++) {
+            const el = document.createElement('span');
+            el.className = 'fx-drop';
+            el.textContent = icons[i % icons.length];
+            el.style.left = `${12 + Math.random() * 76}%`;
+            el.style.top = `${10 + Math.random() * 20}%`;
+            el.style.animationDelay = `${i * 0.04}s`;
+            layer.appendChild(el);
+            setTimeout(() => el.remove(), 1500);
+          }
+        },
+
+        bindEvents() {
+          document.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-action]');
+            if (!btn) return;
+            const act = btn.dataset.action;
+
+            if (act === 'dismiss-welcome') {
+              SafeStorage.setItem('flora_v4_welcomed', '1');
+              const wc = document.getElementById('gift-welcome-card');
+              if (wc) wc.classList.add('hidden');
+              this.triggerWaterCelebration();
+            } else if (act === 'nav') {
+              this.switchTab(btn.dataset.tab);
+            } else if (act === 'garden-filter') {
+              this.gardenFilter = btn.dataset.filter;
+              ['all', 'water', 'care', 'fav'].forEach(k => {
+                const el = document.getElementById(`gf-${k}`);
+                if (el) el.classList.toggle('active', k === this.gardenFilter);
+              });
+              this.renderGarden();
+            } else if (act === 'guide-cat') {
+              this.guideCat = btn.dataset.cat;
+              ['all', 'bases', 'eau', 'soin'].forEach(k => {
+                const el = document.getElementById(`gf-cat-${k}`);
+                if (el) el.classList.toggle('active', k === this.guideCat);
+              });
+              this.renderGuides();
+            } else if (act === 'open-plant') {
+              const p = this.plants.find(x => x.id === btn.dataset.id);
+              if (p) this.openPlantSheet(p, false);
+            } else if (act === 'water-one') {
+              e.stopPropagation();
+              this.waterPlant(btn.dataset.id, false);
+            } else if (act === 'adj-days') {
+              this.adjustDays(btn.dataset.id, Number(btn.dataset.delta) || 0);
+            } else if (act === 'enable-notifs') {
+              this.toast('Rappels d’arrosage actifs 🔔💧');
+            } else if (act === 'open-camera') {
+              document.getElementById('input-camera').click();
+            } else if (act === 'open-gallery') {
+              document.getElementById('input-gallery').click();
+            } else if (act === 'clear-scan') {
+              this.scanDataUrl = null;
+              this.scanB64 = null;
+              document.getElementById('scan-preview-box').classList.add('hidden');
+              document.getElementById('btn-analyze-scan').disabled = true;
+            } else if (act === 'run-scan') {
+              this.analyzeScan();
+            } else if (act === 'demo-scan') {
+              const demo = DEMO_SCANS[btn.dataset.demo] || DEMO_SCANS.calathea;
+              this.openPlantSheet(demo, true);
+            } else if (act === 'close-plant-sheet') {
+              document.getElementById('plant-sheet').classList.remove('open');
+              this.activePlant = null;
+            } else if (act === 'toggle-ps-fav') {
+              this.toggleActiveFav();
+            } else if (act === 'toggle-about') {
+              this.aboutFull = !this.aboutFull;
+              this.renderAbout();
+            } else if (act === 'save-scan-plant') {
+              this.saveScanToGarden();
+            } else if (act === 'sheet-water') {
+              if (this.activePlant) this.waterPlant(this.activePlant.id, true);
+            } else if (act === 'sheet-doctor') {
+              if (this.activePlant) {
+                const pid = this.activePlant.id;
+                document.getElementById('plant-sheet').classList.remove('open');
+                this.docPlantId = pid;
+                this.switchTab('doctor');
+                this.switchDocSub('consult');
+                this.renderDoctor();
+              }
+            } else if (act === 'delete-ps-plant') {
+              if (this.activePlant && !this.activeIsScan) {
+                const name = this.activePlant.commonName;
+                this.plants = this.plants.filter(x => x.id !== this.activePlant.id);
+                this.saveJSON('flora_v4_plants', this.plants);
+                document.getElementById('plant-sheet').classList.remove('open');
+                this.renderAll();
+                this.toast(`${name} retirée du jardin 🌿`);
+              }
+            } else if (act === 'doc-sub') {
+              this.switchDocSub(btn.dataset.sub);
+            } else if (act === 'doc-select-plant') {
+              this.docPlantId = btn.dataset.id;
+              this.renderDoctor();
+            } else if (act === 'doc-toggle-sym') {
+              const sym = SYMPTOMS_LIST[Number(btn.dataset.idx)];
+              if (sym) {
+                const i = this.docSymptoms.indexOf(sym);
+                if (i === -1) this.docSymptoms.push(sym);
+                else this.docSymptoms.splice(i, 1);
+                this.renderDoctor();
+              }
+            } else if (act === 'open-doc-photo') {
+              document.getElementById('input-doc-photo').click();
+            } else if (act === 'clear-doc-photo') {
+              this.docPhotoB64 = null;
+              document.getElementById('doc-photo-box').classList.add('hidden');
+            } else if (act === 'run-doctor') {
+              this.runDoctor();
+            } else if (act === 'apply-doc-care') {
+              this.applyDoctorCare();
+            } else if (act === 'save-doc-log') {
+              this.saveDoctorLog();
+            } else if (act === 'open-guide') {
+              this.openGuideSheet(btn.dataset.id);
+            } else if (act === 'close-guide-sheet') {
+              document.getElementById('guide-sheet').classList.remove('open');
+            } else if (act === 'start-reading') {
+              this.startReading(Number(btn.dataset.step) || 0);
+            } else if (act === 'back-guide-ov') {
+              if (this.activeGuideId) this.openGuideSheet(this.activeGuideId);
+            } else if (act === 'step-reading') {
+              this.stepReading(Number(btn.dataset.delta) || 1);
+            } else if (act === 'ans-quiz') {
+              this.answerQuiz(Number(btn.dataset.idx));
+            } else if (act === 'next-quiz') {
+              this.nextQuiz();
+            } else if (act === 'open-settings') {
+              document.getElementById('set-apikey').value = SafeStorage.getItem('flora_v4_key') || '';
+              document.getElementById('settings-modal').classList.add('open');
+            } else if (act === 'close-settings') {
+              document.getElementById('settings-modal').classList.remove('open');
+            } else if (act === 'close-settings-mask') {
+              if (e.target === btn) document.getElementById('settings-modal').classList.remove('open');
+            } else if (act === 'test-api') {
+              this.testApiConnection();
+            } else if (act === 'save-apikey') {
+              SafeStorage.setItem('flora_v4_key', document.getElementById('set-apikey').value.trim());
+              document.getElementById('settings-modal').classList.remove('open');
+              this.toast('Clé API enregistrée ✨');
+            } else if (act === 'reset-all') {
+              this.plants = JSON.parse(JSON.stringify(INITIAL_PLANTS));
+              this.saveJSON('flora_v4_plants', this.plants);
+              document.getElementById('settings-modal').classList.remove('open');
+              this.renderAll();
+              this.toast('Plantes modèles restaurées 🌸');
+            }
+          });
+
+          document.getElementById('garden-search').addEventListener('input', () => this.renderGarden());
+          document.getElementById('guides-search').addEventListener('input', () => this.renderGuides());
+          document.getElementById('ps-gestures').addEventListener('scroll', () => this.syncGestureDots());
+
+          const handleScanFile = (f) => {
+            if (!f || !f.type.startsWith('image/')) return;
+            this.compressFile(f, (dataUrl, b64) => {
+              this.scanDataUrl = dataUrl;
+              this.scanB64 = b64;
+              document.getElementById('scan-preview-img').src = dataUrl;
+              document.getElementById('scan-preview-box').classList.remove('hidden');
+              document.getElementById('btn-analyze-scan').disabled = false;
+            });
+          };
+
+          document.getElementById('input-camera').addEventListener('change', (e) => handleScanFile(e.target.files?.[0]));
+          document.getElementById('input-gallery').addEventListener('change', (e) => handleScanFile(e.target.files?.[0]));
+
+          // Glisser-déposer sur le scanner
+          const dropzone = document.getElementById('scan-dropzone');
+          dropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropzone.classList.add('dragover');
+          });
+          dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+          dropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('dragover');
+            handleScanFile(e.dataTransfer?.files?.[0]);
+          });
+
+          document.getElementById('input-doc-photo').addEventListener('change', (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            this.compressFile(f, (dataUrl, b64) => {
+              this.docPhotoB64 = b64;
+              document.getElementById('doc-photo-img').src = dataUrl;
+              document.getElementById('doc-photo-box').classList.remove('hidden');
+            });
+          });
+        },
+
+        compressFile(file, cb) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.createElement('canvas');
+              const max = 800;
+              let w = img.width, h = img.height;
+              if (w > max || h > max) {
+                if (w > h) { h = Math.round(h * (max / w)); w = max; }
+                else { w = Math.round(w * (max / h)); h = max; }
+              }
+              canvas.width = w;
+              canvas.height = h;
+              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+              const url = canvas.toDataURL('image/jpeg', 0.82);
+              cb(url, url.split(',')[1]);
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        },
+
+        toast(text) {
+          const stack = document.getElementById('toast-stack');
+          const item = document.createElement('div');
+          item.className = 'toast-item';
+          item.textContent = text;
+          stack.appendChild(item);
+          setTimeout(() => item.remove(), 2700);
+        },
+
+        switchTab(tab) {
+          ['garden', 'reminders', 'scanner', 'doctor', 'guides'].forEach(id => {
+            const v = document.getElementById(`view-${id}`);
+            if (v) v.classList.toggle('active', id === tab);
+            const n = document.getElementById(`nav-${id}`);
+            if (n && id !== 'scanner') n.classList.toggle('active', id === tab);
+          });
+          document.getElementById('scroll-body').scrollTop = 0;
+        },
+
+        async testApiConnection() {
+          const btn = document.getElementById('btn-test-api');
+          const badge = document.getElementById('api-status-badge');
+          btn.disabled = true;
+          btn.textContent = '⏳ Vérification en cours...';
+          try {
+            const res = await callGeminiVision('Réponds en JSON : {"ok": true, "message": "Connexion botanique opérationnelle"}');
+            if (res && res.ok) {
+              badge.textContent = 'Connexion Vertex AI Express réussie ✨🌿';
+              this.toast('Connexion IA opérationnelle ✨');
+            } else {
+              throw new Error('Réponse inattendue');
+            }
+          } catch (err) {
+            badge.style.background = '#F7E3E2';
+            badge.style.color = '#8B3A3A';
+            badge.textContent = 'Erreur de connexion : vérifie la clé ou le réseau';
+            this.toast('Impossible de joindre l’API pour le moment');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = '🔌 Tester la connexion IA';
+          }
+        },
+
+        getWaterState(p) {
+          const days = Math.max(1, Number(p.wateringDays) || 7);
+          const elapsed = (Date.now() - (p.lastWateredAt || Date.now())) / DAY_MS;
+          const left = Math.ceil(days - elapsed);
+          const pct = Math.max(8, Math.min(100, Math.round(((days - elapsed) / days) * 100)));
+          const due = left <= 0;
+          const label = left < 0 ? `En retard (${Math.abs(left)} j)` : left === 0 ? "Aujourd'hui 💧" : `Dans ${left} j`;
+          return { left, pct, due, label };
+        },
+
+        waterPlant(id, fromSheet) {
+          const idx = this.plants.findIndex(x => x.id === id);
+          if (idx === -1) return;
+          this.plants[idx].lastWateredAt = Date.now();
+          this.saveJSON('flora_v4_plants', this.plants);
+          this.triggerWaterCelebration();
+          this.toast(`${this.plants[idx].commonName} arrosée avec douceur ! 💧🌸`);
+          this.renderAll();
+          if (fromSheet && this.activePlant && this.activePlant.id === id) {
+            this.activePlant.lastWateredAt = this.plants[idx].lastWateredAt;
+          }
+        },
+
+        adjustDays(id, delta) {
+          const idx = this.plants.findIndex(x => x.id === id);
+          if (idx === -1) return;
+          const val = Math.max(1, Math.min(45, (Number(this.plants[idx].wateringDays) || 7) + delta));
+          this.plants[idx].wateringDays = val;
+          this.saveJSON('flora_v4_plants', this.plants);
+          this.renderAll();
+        },
+
+        renderAll() {
+          const xp = this.academy.xp || 0;
+          const lvl = Math.floor(xp / 250) + 1;
+          const count = this.plants.length;
+          document.getElementById('hdr-summary-label').textContent = `${count} plante${count > 1 ? 's' : ''} · Jardin enchanté`;
+          document.getElementById('hdr-xp-label').textContent = `Niv. ${lvl} · ${xp} XP`;
+          this.renderGarden();
+          this.renderReminders();
+          this.renderDoctor();
+          this.renderGuides();
+        },
+
+        // =====================================================================
+        // ONGLET 1 : JARDIN
+        // =====================================================================
+        renderGarden() {
+          const grid = document.getElementById('garden-grid');
+          const query = (document.getElementById('garden-search')?.value || '').toLowerCase().trim();
+
+          let due = 0, warn = 0;
+          this.plants.forEach(p => {
+            if (this.getWaterState(p).due) due++;
+            if (p.healthStatus === 'warning') warn++;
+          });
+
+          document.getElementById('st-total').textContent = String(this.plants.length);
+          document.getElementById('st-water').textContent = String(due);
+          document.getElementById('st-alert').textContent = String(warn);
+          document.getElementById('garden-headline').textContent = due > 0
+            ? `${due} plante${due > 1 ? 's' : ''} attend${due > 1 ? 'ent' : ''} son arrosage 💧`
+            : 'Ton jardin rayonne de vie !';
+
+          const badge = document.getElementById('nav-rem-badge');
+          if (due > 0) {
+            badge.textContent = String(due);
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+
+          const list = this.plants.filter(p => {
+            const w = this.getWaterState(p);
+            if (this.gardenFilter === 'water' && !w.due) return false;
+            if (this.gardenFilter === 'care' && p.healthStatus !== 'warning') return false;
+            if (this.gardenFilter === 'fav' && !p.favorite) return false;
+            if (query && !`${p.commonName} ${p.scientificName}`.toLowerCase().includes(query)) return false;
+            return true;
+          });
+
+          if (list.length === 0) {
+            grid.innerHTML = `<div class="glass-card" style="grid-column:span 2; border-radius:22px; padding:22px; text-align:center; font-size:13px; font-weight:700; color:var(--forest-muted);">
+              Aucune plante dans ce filtre 🌸
+            </div>`;
+            return;
+          }
+
+          grid.innerHTML = list.map(p => {
+            const w = this.getWaterState(p);
+            return `
+              <article class="plant-tile glass-card" data-action="open-plant" data-id="${p.id}">
+                <div class="plant-tile-cover">
+                  <img src="${p.imageUrl}" alt="${p.commonName}" />
+                  <span class="tile-water-pill" style="color:${w.due ? '#2458A6' : '#2A5C45'};">${w.label}</span>
+                  ${p.favorite ? `<span class="tile-fav-dot">❤️</span>` : ''}
+                  <button type="button" class="tile-water-btn" data-action="water-one" data-id="${p.id}" aria-label="Arroser">💧</button>
+                </div>
+                <div class="plant-tile-info">
+                  <div>
+                    <div class="plant-tile-title">${p.commonName}</div>
+                    <div class="plant-tile-latin">${p.scientificName}</div>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width:${w.pct}%; background:${w.due ? '#4B89DC' : '#46B37E'};"></div>
+                  </div>
+                  <div class="row-between" style="font-size:10.5px; font-weight:800; color:var(--forest-muted);">
+                    <span>${p.healthLabel}</span>
+                    <span>${p.wateringDays} j</span>
+                  </div>
+                </div>
+              </article>
+            `;
+          }).join('');
+        },
+
+        // =====================================================================
+        // ONGLET 2 : RAPPELS
+        // =====================================================================
+        renderReminders() {
+          const dueList = [];
+          const upList = [];
+          this.plants.forEach(p => {
+            const w = this.getWaterState(p);
+            if (w.due) dueList.push({ p, w });
+            else upList.push({ p, w });
+          });
+
+          dueList.sort((a, b) => a.w.left - b.w.left);
+          upList.sort((a, b) => a.w.left - b.w.left);
+
+          document.getElementById('rem-due-count').textContent = String(dueList.length);
+          document.getElementById('rem-up-count').textContent = String(upList.length);
+
+          const cardHtml = ({ p, w }, urgent) => `
+            <div class="glass-card" style="border-radius:22px; padding:12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+              <div style="display:flex; align-items:center; gap:10px; min-width:0; cursor:pointer;" data-action="open-plant" data-id="${p.id}">
+                <img src="${p.imageUrl}" alt="" style="width:46px; height:46px; border-radius:14px; object-fit:cover; flex-shrink:0;" />
+                <div style="min-width:0;">
+                  <div style="font-family:var(--font-round); font-size:14.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.commonName}</div>
+                  <div style="font-size:11.5px; font-weight:800; color:${urgent ? '#2458A6' : 'var(--forest-muted)'};">${w.label}</div>
+                  <div style="display:inline-flex; align-items:center; gap:6px; margin-top:4px; background:rgba(255,255,255,0.88); padding:2px 8px; border-radius:999px; font-size:10.5px; font-weight:800;">
+                    <button type="button" data-action="adj-days" data-id="${p.id}" data-delta="-1" style="padding:0 4px;">−</button>
+                    <span>Tous les ${p.wateringDays} j</span>
+                    <button type="button" data-action="adj-days" data-id="${p.id}" data-delta="1" style="padding:0 4px;">+</button>
+                  </div>
+                </div>
+              </div>
+              <button type="button" class="${urgent ? 'btn-flora' : 'btn-soft'}" data-action="water-one" data-id="${p.id}" style="width:auto; padding:9px 13px; font-size:12px;">
+                💧 Arroser
+              </button>
+            </div>
+          `;
+
+          document.getElementById('rem-due-list').innerHTML = dueList.length
+            ? dueList.map(x => cardHtml(x, true)).join('')
+            : `<div class="glass-card" style="border-radius:20px; padding:14px; text-align:center; font-size:12.5px; font-weight:700; color:var(--forest-muted);">Toutes tes plantes sont bien hydratées ✨</div>`;
+
+          document.getElementById('rem-up-list').innerHTML = upList.length
+            ? upList.map(x => cardHtml(x, false)).join('')
+            : `<div class="glass-card" style="border-radius:20px; padding:14px; text-align:center; font-size:12.5px; font-weight:700; color:var(--forest-muted);">Aucun autre arrosage prévu.</div>`;
+        },
+
+        // =====================================================================
+        // FICHE PLANTE UNIFIÉE (DA BOTANIQUE PASTEL)
+        // =====================================================================
+        openPlantSheet(plant, isScan) {
+          this.activePlant = JSON.parse(JSON.stringify(plant));
+          this.activeIsScan = !!isScan;
+          this.aboutFull = false;
+
+          const p = this.activePlant;
+          document.getElementById('ps-img').src = p.imageUrl;
+          document.getElementById('ps-fav').textContent = p.favorite ? '❤️' : '🤍';
+          document.getElementById('ps-title').textContent = p.commonName;
+          document.getElementById('ps-latin').textContent = p.scientificName;
+          document.getElementById('ps-env').textContent = p.environment || 'Intérieur';
+          document.getElementById('ps-diff').textContent = p.difficulty || 'Facile';
+          document.getElementById('ps-fam').textContent = p.family || 'Botanica';
+
+          this.renderAbout();
+
+          document.getElementById('ps-water-txt').textContent = `Tous les ${p.wateringDays} jours`;
+          document.getElementById('ps-fert-txt').textContent = p.fertilizeText || 'Tous les 21 jours';
+          document.getElementById('ps-repot-txt').textContent = p.repotText || 'Tous les 24 mois';
+
+          const letters = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+          const nowM = new Date().getMonth();
+          const activeM = Array.isArray(p.pruningMonths) ? p.pruningMonths : [2, 3, 4, 5, 6, 7];
+          document.getElementById('ps-months').innerHTML = letters.map((l, idx) =>
+            `<span class="m-dot ${activeM.includes(idx) ? 'on' : ''} ${idx === nowM ? 'now' : ''}">${l}</span>`
+          ).join('');
+
+          const tips = Array.isArray(p.tips) && p.tips.length ? p.tips : INITIAL_PLANTS[0].tips;
+          const icons = [SvgAssets.clayWater(), SvgAssets.claySun(), SvgAssets.clayHumid(), SvgAssets.clayRepot()];
+          document.getElementById('ps-gestures').innerHTML = tips.map((t, i) => `
+            <div class="gesture-card glass-card-strong">
+              <div class="row-between">
+                <div style="display:flex; align-items:center; gap:9px;">
+                  <div class="clay-badge" style="width:40px; height:40px; background:#E8EEFA;">${icons[i % icons.length]}</div>
+                  <strong style="font-family:var(--font-round); font-size:15.5px;">${t.title}</strong>
+                </div>
+                <span style="padding:3px 9px; border-radius:999px; background:var(--sage-soft); font-size:11px; font-weight:800;">${i + 1}/${tips.length}</span>
+              </div>
+              <p style="border-left:3px solid #9CB9E8; padding-left:11px; font-size:12.5px; font-weight:600; color:#314A3D; line-height:1.5;">${t.text}</p>
+            </div>
+          `).join('');
+
+          document.getElementById('ps-dots').innerHTML = tips.map((_, i) =>
+            `<span id="gdot-${i}" style="height:6px; width:${i === 0 ? '18px' : '6px'}; border-radius:999px; background:${i === 0 ? 'var(--forest)' : '#C7D6C9'}; transition:all 0.2s;"></span>`
+          ).join('');
+
+          document.getElementById('ps-light-txt').textContent = p.lightText || 'Lumière vive';
+          document.getElementById('ps-temp-txt').textContent = p.tempText || '15–28 °C';
+          document.getElementById('ps-humid-txt').textContent = p.humidText || '50–70 %';
+
+          const setTox = (elId, tox) => {
+            const el = document.getElementById(elId);
+            el.textContent = tox ? 'Toxique' : 'Non toxique';
+            el.style.background = tox ? '#F7E3E2' : '#E3F2E8';
+            el.style.color = tox ? '#8B3A3A' : '#2A5C45';
+          };
+          setTox('ps-tox-pets', !!p.toxicPets);
+          setTox('ps-tox-humans', !!p.toxicHumans);
+
+          const vars = Array.isArray(p.varieties) && p.varieties.length ? p.varieties : [`${p.scientificName} 'Classic'`];
+          document.getElementById('ps-varieties').innerHTML = vars.map((v, i) => `
+            <div style="display:flex; align-items:center; justify-content:space-between; padding:9px 2px; ${i < vars.length - 1 ? 'border-bottom:1px solid rgba(42,92,69,0.08);' : ''}">
+              <div style="display:flex; align-items:center; gap:9px;">
+                <img src="${p.imageUrl}" alt="" style="width:34px; height:34px; border-radius:10px; object-fit:cover;" />
+                <span style="font-size:13px; font-weight:800;">${v}</span>
+              </div>
+              <span style="font-weight:800;">›</span>
+            </div>
+          `).join('');
+
+          const footer = document.getElementById('ps-footer');
+          const delBox = document.getElementById('ps-del-box');
+          if (isScan) {
+            delBox.classList.add('hidden');
+            footer.innerHTML = `<button type="button" class="btn-forest" data-action="save-scan-plant">Ajouter à mon jardin ✨</button>`;
+          } else {
+            delBox.classList.remove('hidden');
+            footer.innerHTML = `
+              <button type="button" class="btn-soft" style="flex:1;" data-action="sheet-doctor">🩺 Docteur</button>
+              <button type="button" class="btn-flora" style="flex:1.6;" data-action="sheet-water">💧 Arroser maintenant</button>
+            `;
+          }
+
+          document.getElementById('plant-sheet').classList.add('open');
+          document.getElementById('plant-sheet-scroll').scrollTop = 0;
+        },
+
+        renderAbout() {
+          if (!this.activePlant) return;
+          const txt = this.activePlant.aboutText || '';
+          const el = document.getElementById('ps-about');
+          const btn = document.getElementById('ps-about-btn');
+          if (txt.length <= 170) {
+            el.textContent = txt;
+            btn.classList.add('hidden');
+          } else {
+            btn.classList.remove('hidden');
+            el.textContent = this.aboutFull ? txt : txt.slice(0, 168) + '...';
+            btn.textContent = this.aboutFull ? 'Afficher moins' : 'Afficher plus';
+          }
+        },
+
+        syncGestureDots() {
+          const box = document.getElementById('ps-gestures');
+          if (!box || !this.activePlant) return;
+          const n = (this.activePlant.tips || []).length;
+          const idx = Math.min(n - 1, Math.round(box.scrollLeft / (box.clientWidth * 0.85)));
+          for (let i = 0; i < n; i++) {
+            const d = document.getElementById(`gdot-${i}`);
+            if (d) {
+              d.style.width = i === idx ? '18px' : '6px';
+              d.style.background = i === idx ? 'var(--forest)' : '#C7D6C9';
+            }
+          }
+        },
+
+        toggleActiveFav() {
+          if (!this.activePlant) return;
+          this.activePlant.favorite = !this.activePlant.favorite;
+          document.getElementById('ps-fav').textContent = this.activePlant.favorite ? '❤️' : '🤍';
+          if (!this.activeIsScan) {
+            const idx = this.plants.findIndex(x => x.id === this.activePlant.id);
+            if (idx !== -1) {
+              this.plants[idx].favorite = this.activePlant.favorite;
+              this.saveJSON('flora_v4_plants', this.plants);
+              this.renderGarden();
+            }
+          }
+        },
+
+        saveScanToGarden() {
+          if (!this.activePlant) return;
+          const item = { ...this.activePlant, id: 'p-' + Date.now(), lastWateredAt: Date.now() };
+          this.plants.unshift(item);
+          this.saveJSON('flora_v4_plants', this.plants);
+          document.getElementById('plant-sheet').classList.remove('open');
+          this.renderAll();
+          this.switchTab('garden');
+          this.toast(`${item.commonName} ajoutée à ton jardin 🌸`);
+        },
+
+        // =====================================================================
+        // ONGLET 3 : SCANNER IA (UTILISE LE ROUTEUR VERTEX AI / GEMINI)
+        // =====================================================================
+        async analyzeScan() {
+          if (!this.scanB64) return;
+          const loader = document.getElementById('scan-loader');
+          const btn = document.getElementById('btn-analyze-scan');
+          loader.classList.remove('hidden');
+          btn.disabled = true;
+
+          try {
+            const prompt = 'Tu es un botaniste expert. Identifie cette plante sur la photo et analyse sa santé visible. Réponds UNIQUEMENT en JSON valide en français : {"commonName":"...","scientificName":"...","environment":"Intérieur","difficulty":"Facile","family":"...","healthStatus":"healthy","healthLabel":"...","wateringDays":6,"fertilizeText":"Tous les 21 jours","repotText":"Tous les 24 mois","pruningMonths":[2,3,4,5],"aboutText":"...","tips":[{"title":"Arrosage","text":"..."},{"title":"Lumière","text":"..."},{"title":"Humidité","text":"..."},{"title":"Rempotage","text":"..."}],"lightText":"Lumière vive","tempText":"16–26 °C","humidText":"50–70 %","toxicPets":true,"toxicHumans":false,"varieties":["Variété 1","Variété 2","Variété 3"]}';
+            const parsed = await callGeminiVision(prompt, this.scanB64, 'image/jpeg');
+            parsed.imageUrl = this.scanDataUrl;
+            this.openPlantSheet(parsed, true);
+          } catch (e) {
+            this.toast('Analyse impossible pour le moment : réessaie ou teste un modèle 🌸');
+          } finally {
+            loader.classList.add('hidden');
+            btn.disabled = false;
+          }
+        },
+
+        // =====================================================================
+        // ONGLET 4 : DOCTEUR PLANTE & CARNET DE SANTÉ
+        // =====================================================================
+        switchDocSub(sub) {
+          document.getElementById('seg-consult').classList.toggle('active', sub === 'consult');
+          document.getElementById('seg-log').classList.toggle('active', sub === 'log');
+          document.getElementById('doc-pane-consult').classList.toggle('hidden', sub !== 'consult');
+          document.getElementById('doc-pane-log').classList.toggle('hidden', sub !== 'log');
+        },
+
+        renderDoctor() {
+          if ((!this.docPlantId || !this.plants.some(x => x.id === this.docPlantId)) && this.plants.length > 0) {
+            this.docPlantId = this.plants[0].id;
+          }
+          document.getElementById('doc-plant-chips').innerHTML = this.plants.map(p => `
+            <button type="button" class="filter-chip ${p.id === this.docPlantId ? 'active' : ''}" data-action="doc-select-plant" data-id="${p.id}">
+              🌿 ${p.commonName}
+            </button>
+          `).join('');
+
+          document.getElementById('doc-symptoms-box').innerHTML = SYMPTOMS_LIST.map((s, idx) => `
+            <button type="button" class="sym-pill ${this.docSymptoms.includes(s) ? 'selected' : ''}" data-action="doc-toggle-sym" data-idx="${idx}">
+              ${s}
+            </button>
+          `).join('');
+
+          document.getElementById('log-count').textContent = String(this.logs.length);
+          const logList = document.getElementById('doc-log-list');
+          logList.innerHTML = this.logs.length
+            ? this.logs.map(l => `
+                <div class="glass-card" style="border-radius:20px; padding:13px; display:flex; flex-direction:column; gap:5px;">
+                  <div class="row-between">
+                    <strong style="font-family:var(--font-round); font-size:14px;">🌿 ${l.plantName}</strong>
+                    <span style="font-size:11px; font-weight:700; color:var(--forest-muted);">${l.date}</span>
+                  </div>
+                  <div style="font-size:12.5px; font-weight:800; color:#B8336A;">${l.observation}</div>
+                  <div style="font-size:12px; font-weight:600; color:var(--forest-muted);">${l.cause}</div>
+                </div>
+              `).join('')
+            : `<div class="glass-card" style="border-radius:20px; padding:20px; text-align:center; font-size:12.5px; font-weight:700; color:var(--forest-muted);">Aucune consultation enregistrée 📖</div>`;
+        },
+
+        async runDoctor() {
+          const p = this.plants.find(x => x.id === this.docPlantId);
+          if (!p) return;
+          const syms = this.docSymptoms.join(', ') || 'Observation générale du feuillage';
+          const notes = (document.getElementById('doc-notes')?.value || '').trim();
+          const btn = document.getElementById('btn-run-doc');
+
+          if (this.docPhotoB64 || notes || this.docSymptoms.length > 0) {
+            btn.disabled = true;
+            btn.textContent = '🩺 Analyse botanique IA en cours...';
+            try {
+              const prompt = `Tu es un expert botaniste. Plante : ${p.commonName} (${p.scientificName}), arrosage tous les ${p.wateringDays} jours. Symptômes sélectionnés : ${syms}. Notes : ${notes}. Analyse la photo (si fournie) et les symptômes, puis réponds UNIQUEMENT en JSON valide en français : {"badge":"Attention hydrique","observation":"...","cause":"...","plan":["Étape 1","Étape 2","Étape 3"],"prevention":"...","suggestedDays":${p.wateringDays}}`;
+              const parsed = await callGeminiVision(prompt, this.docPhotoB64, 'image/jpeg');
+              this.showDoctorReport(
+                p,
+                parsed.badge || 'Soin ciblé',
+                parsed.observation || syms,
+                parsed.cause || 'Analyse botanique effectuée.',
+                parsed.plan,
+                parsed.prevention || 'Vérifie régulièrement l’humidité du terreau.',
+                Number(parsed.suggestedDays) || p.wateringDays
+              );
+              btn.disabled = false;
+              btn.textContent = '🩺 Obtenir le diagnostic botanique';
+              return;
+            } catch (e) {}
+            btn.disabled = false;
+            btn.textContent = '🩺 Obtenir le diagnostic botanique';
+          }
+
+          const isWet = syms.includes('jaunissantes') || syms.includes('molles');
+          const isBugs = syms.includes('Parasites');
+          this.showDoctorReport(
+            p,
+            isBugs ? 'Protection requise' : isWet ? 'Attention hydrique' : 'Soin doux',
+            `${syms}${notes ? ' (' + notes + ')' : ''} sur ${p.commonName}.`,
+            isBugs
+              ? 'Présence possible d’acariens ou cochenilles favorisée par un air sec.'
+              : isWet
+              ? 'Excès d’humidité au niveau des racines réduisant leur oxygénation.'
+              : 'Air ambiant sec ou variation de luminosité près de la fenêtre.',
+            isBugs
+              ? ['Isole immédiatement la plante pendant 10 jours.', 'Douche le feuillage à l’eau tiède.', 'Vaporise du savon noir dilué le soir.']
+              : isWet
+              ? ['Laisse sécher les 3 premiers cm de terreau.', 'Vérifie le drainage au fond du pot.', 'Place à une lumière vive indirecte.']
+              : ['Pose le pot sur des billes d’argile humides.', 'Utilise une eau reposée 24 h à température ambiante.', 'Taille proprement les pointes sèches.'],
+            'Vérifie toujours l’humidité du substrat au doigt avant chaque arrosage.',
+            isWet ? p.wateringDays + 2 : p.wateringDays
+          );
+        },
+
+        showDoctorReport(p, badge, obs, cause, plan, prev, suggestedDays) {
+          this.lastReport = {
+            plantId: p.id,
+            plantName: p.commonName,
+            date: new Date().toLocaleDateString('fr-FR'),
+            observation: obs,
+            cause: cause,
+            plan: Array.isArray(plan) ? plan : ['Surveille l’humidité du terreau.'],
+            prevention: prev,
+            suggestedDays: suggestedDays
+          };
+
+          document.getElementById('rep-badge').textContent = badge;
+          document.getElementById('rep-obs').textContent = this.lastReport.observation;
+          document.getElementById('rep-cause').textContent = this.lastReport.cause;
+          document.getElementById('rep-plan').innerHTML = this.lastReport.plan.map(s => `<li>${s}</li>`).join('');
+          document.getElementById('rep-prev').textContent = this.lastReport.prevention;
+          document.getElementById('doc-report-card').classList.remove('hidden');
+        },
+
+        applyDoctorCare() {
+          if (!this.lastReport) return;
+          const p = this.plants.find(x => x.id === this.lastReport.plantId);
+          if (p) {
+            p.healthStatus = 'warning';
+            p.healthLabel = 'En soin ciblé 🩺';
+            p.wateringDays = this.lastReport.suggestedDays;
+            this.saveJSON('flora_v4_plants', this.plants);
+            this.renderAll();
+          }
+          this.toast('Fiche plante mise à jour ✨🌿');
+        },
+
+        saveDoctorLog() {
+          if (!this.lastReport) return;
+          this.logs.unshift(this.lastReport);
+          this.saveJSON('flora_v4_logs', this.logs);
+          this.renderDoctor();
+          this.toast('Diagnostic enregistré dans le carnet 📖');
+        },
+
+        // =====================================================================
+        // ONGLET 5 : GUIDES (ACADÉMIE BOTANIQUE + APERÇU LEÇON + QUIZ XP)
+        // =====================================================================
+        renderGuides() {
+          const xp = this.academy.xp || 0;
+          const lvl = Math.floor(xp / 250) + 1;
+          const inLvl = xp % 250;
+          const readIds = this.academy.readIds || [];
+          const q = (document.getElementById('guides-search')?.value || '').toLowerCase().trim();
+
+          document.getElementById('acad-lvl-pill').textContent = `🌱 Niveau ${lvl} · Apprenti Botaniste`;
+          document.getElementById('acad-xp-pill').textContent = `🪙 ${xp} XP`;
+          document.getElementById('acad-next-txt').textContent = `Niveau ${lvl + 1} dans ${250 - inLvl} XP`;
+          document.getElementById('acad-done-txt').textContent = `${readIds.length} / ${GUIDES_CHAPTERS.length} chapitres`;
+          document.getElementById('acad-xp-fill').style.width = `${Math.round((inLvl / 250) * 100)}%`;
+
+          const list = GUIDES_CHAPTERS.filter(g => {
+            if (this.guideCat !== 'all' && g.cat !== this.guideCat) return false;
+            if (q && !`${g.title} ${g.level} ${g.quote}`.toLowerCase().includes(q)) return false;
+            return true;
+          });
+
+          document.getElementById('guides-list').innerHTML = list.map(g => {
+            const done = readIds.includes(g.id);
+            return `
+              <article class="glass-card" data-action="open-guide" data-id="${g.id}"
+                       style="border-radius:22px; padding:14px; display:flex; align-items:center; gap:12px; cursor:pointer;">
+                <div style="width:48px; height:48px; border-radius:15px; background:#EEF4EC; display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0;">
+                  ${g.emoji}
+                </div>
+                <div style="flex:1; min-width:0;">
+                  <div style="display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
+                    <span style="padding:2px 8px; border-radius:999px; background:#FFFFFF; font-size:10px; font-weight:800;">${g.level}</span>
+                    <span style="padding:2px 8px; border-radius:999px; background:var(--flora-gold-soft); color:#966414; font-size:10px; font-weight:800;">+${g.xp} XP</span>
+                    ${done ? `<span style="padding:2px 8px; border-radius:999px; background:var(--flora-lime-soft); font-size:10px; font-weight:800;">Lu ✓</span>` : ''}
+                  </div>
+                  <h3 style="font-family:var(--font-round); font-size:15.5px; font-weight:800; margin-top:4px;">${g.title}</h3>
+                  <div style="font-size:11px; font-weight:700; color:var(--forest-muted);">📖 ${g.readTime} · ✅ ${g.quiz.length} questions</div>
+                </div>
+                <span style="font-size:18px; font-weight:800;">›</span>
+              </article>
+            `;
+          }).join('');
+        },
+
+        openGuideSheet(id) {
+          const g = GUIDES_CHAPTERS.find(x => x.id === id);
+          if (!g) return;
+          this.activeGuideId = g.id;
+          this.showGuideStage('overview');
+
+          document.getElementById('gov-banner').src = buildLessonBannerUri(g.color);
+          document.getElementById('gov-level').textContent = g.level;
+          document.getElementById('gov-title').textContent = g.title;
+          document.getElementById('gov-quote').textContent = g.quote;
+          document.getElementById('gov-read').textContent = g.readTime;
+          document.getElementById('gov-qcount').textContent = String(g.quiz.length);
+          document.getElementById('gov-xp').textContent = `+${g.xp}`;
+
+          document.getElementById('gov-syllabus').innerHTML = g.steps.map((st, idx) => `
+            <button type="button" data-action="start-reading" data-step="${idx}" style="width:100%; display:flex; align-items:center; gap:12px; text-align:left;">
+              <span style="width:30px; height:30px; border-radius:50%; background:var(--sage-soft); color:var(--forest); font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                ${idx + 1}
+              </span>
+              <span style="font-size:13.5px; font-weight:700; color:#314A3D;">${st.title}</span>
+            </button>
+          `).join('');
+
+          document.getElementById('guide-sheet').classList.add('open');
+        },
+
+        showGuideStage(st) {
+          ['overview', 'reading', 'quiz'].forEach(s => {
+            document.getElementById(`g-stage-${s}`).classList.toggle('hidden', s !== st);
+          });
+        },
+
+        startReading(stepIdx) {
+          const g = GUIDES_CHAPTERS.find(x => x.id === this.activeGuideId);
+          if (!g) return;
+          this.readStep = Math.max(0, Math.min(g.steps.length - 1, stepIdx));
+          this.showGuideStage('reading');
+          this.renderReadingStep();
+        },
+
+        renderReadingStep() {
+          const g = GUIDES_CHAPTERS.find(x => x.id === this.activeGuideId);
+          if (!g) return;
+          const st = g.steps[this.readStep];
+          const tot = g.steps.length;
+
+          document.getElementById('rd-title').textContent = g.title;
+          document.getElementById('rd-counter').textContent = `${this.readStep + 1} / ${tot}`;
+          document.getElementById('rd-bar').style.width = `${Math.round(((this.readStep + 1) / tot) * 100)}%`;
+          document.getElementById('rd-badge').textContent = String(this.readStep + 1);
+          document.getElementById('rd-step-title').textContent = st.title;
+          document.getElementById('rd-step-body').textContent = st.body;
+          document.getElementById('rd-step-tip').textContent = st.tip;
+
+          document.getElementById('rd-prev').disabled = this.readStep === 0;
+          document.getElementById('rd-next').textContent = this.readStep === tot - 1 ? 'Passer au Quiz ✨' : 'Suivant →';
+        },
+
+        stepReading(delta) {
+          const g = GUIDES_CHAPTERS.find(x => x.id === this.activeGuideId);
+          if (!g) return;
+          const next = this.readStep + delta;
+          if (next < 0) return;
+          if (next >= g.steps.length) this.startQuiz();
+          else {
+            this.readStep = next;
+            this.renderReadingStep();
+          }
+        },
+
+        startQuiz() {
+          const g = GUIDES_CHAPTERS.find(x => x.id === this.activeGuideId);
+          if (!g) return;
+          this.quizStep = 0;
+          this.quizScore = 0;
+          this.quizLocked = false;
+
+          document.getElementById('qz-body-pane').classList.remove('hidden');
+          document.getElementById('qz-win-pane').classList.add('hidden');
+          document.getElementById('qz-next-btn').classList.remove('hidden');
+          document.getElementById('qz-done-btn').classList.add('hidden');
+
+          this.showGuideStage('quiz');
+          this.renderQuizStep();
+        },
+
+        renderQuizStep() {
+          const g = GUIDES_CHAPTERS.find(x => x.id === this.activeGuideId);
+          if (!g) return;
+          const q = g.quiz[this.quizStep];
+          const tot = g.quiz.length;
+          this.quizLocked = false;
+
+          document.getElementById('qz-counter').textContent = `${this.quizStep + 1} / ${tot}`;
+          document.getElementById('qz-bar').style.width = `${Math.round(((this.quizStep + 1) / tot) * 100)}%`;
+          document.getElementById('qz-pill').textContent = `Question ${this.quizStep + 1} sur ${tot}`;
+          document.getElementById('qz-title').textContent = q.q;
+          document.getElementById('qz-fb').classList.add('hidden');
+
+          const nextBtn = document.getElementById('qz-next-btn');
+          nextBtn.disabled = true;
+          nextBtn.textContent = this.quizStep === tot - 1 ? 'Voir mes XP 🏆' : 'Question suivante →';
+
+          document.getElementById('qz-options').innerHTML = q.opts.map((o, idx) => `
+            <button type="button" id="qopt-${idx}" data-action="ans-quiz" data-idx="${idx}"
+                    style="width:100%; padding:12px 14px; border-radius:16px; background:rgba(255,255,255,0.92); border:1.5px solid var(--sage-border); text-align:left; font-size:13px; font-weight:800;">
+              ${o}
+            </button>
+          `).join('');
+        },
+
+        answerQuiz(idx) {
+          if (this.quizLocked) return;
+          const g = GUIDES_CHAPTERS.find(x => x.id === this.activeGuideId);
+          if (!g) return;
+          const q = g.quiz[this.quizStep];
+          this.quizLocked = true;
+
+          const good = idx === q.ok;
+          if (good) this.quizScore++;
+
+          q.opts.forEach((_, i) => {
+            const b = document.getElementById(`qopt-${i}`);
+            if (!b) return;
+            b.disabled = true;
+            if (i === q.ok) { b.style.background = '#E3F2E8'; b.style.borderColor = '#2A5C45'; }
+            else if (i === idx && !good) { b.style.background = '#F7E3E2'; b.style.borderColor = '#8B3A3A'; }
+          });
+
+          const fb = document.getElementById('qz-fb');
+          fb.classList.remove('hidden');
+          fb.style.background = good ? '#E3F2E8' : '#FDF2DF';
+          fb.textContent = (good ? '✅ Bravo ! ' : '💡 À retenir : ') + q.exp;
+          document.getElementById('qz-next-btn').disabled = false;
+        },
+
+        nextQuiz() {
+          const g = GUIDES_CHAPTERS.find(x => x.id === this.activeGuideId);
+          if (!g) return;
+          if (this.quizStep + 1 < g.quiz.length) {
+            this.quizStep++;
+            this.renderQuizStep();
+          } else {
+            const tot = g.quiz.length;
+            const earned = Math.max(40, Math.round(g.xp * (this.quizScore / Math.max(1, tot))));
+            this.academy.xp = (this.academy.xp || 0) + earned;
+            const set = new Set(this.academy.readIds || []);
+            set.add(g.id);
+            this.academy.readIds = Array.from(set);
+            this.saveJSON('flora_v4_acad', this.academy);
+            this.renderAll();
+
+            const lvl = Math.floor(this.academy.xp / 250) + 1;
+            document.getElementById('qz-body-pane').classList.add('hidden');
+            document.getElementById('qz-win-pane').classList.remove('hidden');
+            document.getElementById('qz-next-btn').classList.add('hidden');
+            document.getElementById('qz-done-btn').classList.remove('hidden');
+
+            document.getElementById('qz-win-xp').textContent = `🪙 +${earned} XP gagnés !`;
+            document.getElementById('qz-win-score').textContent = `Score : ${this.quizScore} / ${tot} bonnes réponses.`;
+            document.getElementById('qz-win-lvl').textContent = `Tu es Niveau ${lvl} avec ${this.academy.xp} XP !`;
+          }
+        }
+      };
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => App.init());
+      } else {
+        App.init();
+      }
+    })();
+  </script>
+</body>
+</html>
