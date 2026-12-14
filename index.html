@@ -1231,6 +1231,27 @@
     @media (prefers-reduced-motion: reduce) {
       .plant-tile, .filter-chip, .btn-flora, .btn-forest, .btn-soft, .nav-item, .nav-scan-orb { transition: none; }
     }
+  
+    .hero-view-toggle {
+      position: absolute;
+      bottom: 12px;
+      right: 14px;
+      z-index: 15;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--lg-gloss), rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(18px) saturate(190%);
+      -webkit-backdrop-filter: blur(18px) saturate(190%);
+      border: 1px solid #FFFFFF;
+      box-shadow: var(--lg-rim-sm), 0 6px 16px rgba(27, 63, 47, 0.16);
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--forest);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .hero-view-toggle:active { transform: scale(0.95); }
   </style>
 </head>
 <body>
@@ -1598,6 +1619,9 @@
               </button>
               <button type="button" id="ps-fav" class="circle-glass-btn" data-action="toggle-ps-fav" aria-label="Favori">🤍</button>
             </div>
+            <button type="button" id="ps-view-toggle" class="hero-view-toggle hidden" data-action="toggle-ps-photo">
+              📷 Voir ma photo
+            </button>
           </div>
 
           <div class="plant-header-overlap glass-card-strong">
@@ -1622,6 +1646,24 @@
                          style="flex:1; min-width:0; padding:10px 14px; border-radius:14px; border:1.5px solid var(--sage-border); background:rgba(255,255,255,0.92); font-size:16px; font-weight:700; outline:none;" />
                   <button type="button" class="btn-forest" data-action="add-room" style="width:auto; padding:10px 16px; font-size:13px;">Ajouter</button>
                 </div>
+              </div>
+            </div>
+
+            <!-- Ma photo -->
+            <div id="ps-photo-section" style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+              <span class="pill-title-forest">Ma photo</span>
+              <div class="glass-card" style="width:100%; border-radius:24px; padding:14px; display:flex; flex-direction:column; gap:10px;">
+                <input type="file" id="input-ps-photo" accept="image/*" class="hidden" />
+                <div id="ps-photo-frame" class="hidden" style="position:relative; border-radius:18px; overflow:hidden; border:1.5px solid #FFFFFF; box-shadow:0 6px 16px rgba(42,92,69,0.10);">
+                  <img id="ps-personal-photo" src="" alt="Ma plante" style="width:100%; height:195px; object-fit:cover;" />
+                  <button type="button" data-action="remove-ps-photo" title="Supprimer la photo" style="position:absolute; top:8px; right:8px; width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,0.92); font-size:12px; font-weight:800; color:#A62658;">✕</button>
+                </div>
+                <p id="ps-photo-empty" style="font-size:12.5px; font-weight:600; color:var(--forest-muted); text-align:center; line-height:1.45;">
+                  Aucune photo personnelle enregistrée. Ajoute la photo réelle de ta plante tout en gardant son icône botanique sur l’accueil 🌸
+                </p>
+                <button type="button" id="ps-photo-btn" class="btn-soft" style="width:100%;" data-action="pick-ps-photo">
+                  📷 Ajouter ma photo
+                </button>
               </div>
             </div>
 
@@ -1907,6 +1949,21 @@
           <button type="button" class="btn-flora" data-action="save-apikey">Enregistrer la clé</button>
         </div>
 
+        <div style="border-top:1px solid rgba(42,92,69,0.08); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+          <div id="db-status-badge" style="padding:9px 12px; border-radius:14px; background:rgba(255,255,255,0.88); border:1px solid var(--sage-border); font-size:11.5px; font-weight:800; color:var(--forest); text-align:center;">
+            💾 IndexedDB · 3 plantes · 0 photo
+          </div>
+          <input type="file" id="input-import-json" accept="application/json,.json" class="hidden" />
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" class="btn-soft" style="width:100%; font-size:12px;" data-action="export-json">
+              📤 Exporter (.json)
+            </button>
+            <button type="button" class="btn-soft" style="width:100%; font-size:12px;" data-action="import-json">
+              📥 Importer (.json)
+            </button>
+          </div>
+        </div>
+
         <button type="button" class="btn-soft" style="width:100%; font-size:12px; color:#A62658;" data-action="reset-all">
           🔄 Réinitialiser les plantes modèles
         </button>
@@ -1925,22 +1982,153 @@
       const DEFAULT_ROOMS = ['Salon', 'Chambre', 'Cuisine', 'Salle de bain', 'Bureau', 'Entrée', 'Balcon'];
 
       // =========================================================================
-      // 1. STOCKAGE SÉCURISÉ (TRY/CATCH + REPLI MÉMOIRE POUR IFRAME SANDBOX)
+      // 1. STOCKAGE HAUTE CAPACITÉ INDEXEDDB (FloraEnchantedDB) + REPLI SÉCURISÉ
       // =========================================================================
       const SafeStorage = {
+        dbName: 'FloraEnchantedDB',
+        storeName: 'kv_store',
+        db: null,
+        mode: 'memory',
+        cache: {},
         memory: {},
-        getItem(key) {
+        readyPromise: null,
+
+        init() {
+          if (this.readyPromise) return this.readyPromise;
+          this.readyPromise = new Promise((resolve) => {
+            try {
+              if (navigator.storage && typeof navigator.storage.persist === 'function') {
+                navigator.storage.persist().catch(() => {});
+              }
+            } catch (_) {}
+
+            if (typeof window.indexedDB === 'undefined') {
+              this._initLocalFallback();
+              resolve();
+              return;
+            }
+
+            let req;
+            try {
+              req = window.indexedDB.open(this.dbName, 1);
+            } catch (e) {
+              this._initLocalFallback();
+              resolve();
+              return;
+            }
+
+            req.onupgradeneeded = (ev) => {
+              const db = ev.target.result;
+              if (!db.objectStoreNames.contains(this.storeName)) {
+                db.createObjectStore(this.storeName);
+              }
+            };
+
+            req.onsuccess = (ev) => {
+              this.db = ev.target.result;
+              this.mode = 'indexeddb';
+              try {
+                const tx = this.db.transaction(this.storeName, 'readonly');
+                const store = tx.objectStore(this.storeName);
+                const keysReq = store.getAllKeys();
+                const valsReq = store.getAll();
+                tx.oncomplete = () => {
+                  const keys = keysReq.result || [];
+                  const vals = valsReq.result || [];
+                  keys.forEach((k, i) => {
+                    this.cache[k] = vals[i];
+                  });
+                  this._migrateFromLocalStorage();
+                  resolve();
+                };
+                tx.onerror = () => {
+                  this._initLocalFallback();
+                  resolve();
+                };
+              } catch (e) {
+                this._initLocalFallback();
+                resolve();
+              }
+            };
+
+            req.onerror = () => {
+              this._initLocalFallback();
+              resolve();
+            };
+          });
+          return this.readyPromise;
+        },
+
+        _initLocalFallback() {
           try {
-            return window.localStorage.getItem(key);
+            const testKey = '__flora_ls_test__';
+            window.localStorage.setItem(testKey, '1');
+            window.localStorage.removeItem(testKey);
+            this.mode = 'localstorage';
+            for (let i = 0; i < window.localStorage.length; i++) {
+              const k = window.localStorage.key(i);
+              if (k && k.startsWith('flora_v4_')) {
+                this.cache[k] = window.localStorage.getItem(k);
+              }
+            }
           } catch (e) {
-            return Object.prototype.hasOwnProperty.call(this.memory, key) ? this.memory[key] : null;
+            this.mode = 'memory';
           }
         },
-        setItem(key, val) {
-          this.memory[key] = String(val);
+
+        _migrateFromLocalStorage() {
+          const keysToMigrate = [
+            'flora_v4_plants',
+            'flora_v4_logs',
+            'flora_v4_rooms',
+            'flora_v4_acad',
+            'flora_v4_welcomed',
+            'flora_v4_key',
+            'flora_v4_api_route'
+          ];
           try {
-            window.localStorage.setItem(key, String(val));
-          } catch (e) {}
+            keysToMigrate.forEach((k) => {
+              const lsVal = window.localStorage.getItem(k);
+              if (lsVal !== null && !Object.prototype.hasOwnProperty.call(this.cache, k)) {
+                this.setItem(k, lsVal);
+              }
+            });
+          } catch (_) {}
+        },
+
+        getItem(key) {
+          if (Object.prototype.hasOwnProperty.call(this.cache, key)) {
+            return this.cache[key];
+          }
+          try {
+            const v = window.localStorage.getItem(key);
+            if (v !== null) {
+              this.cache[key] = v;
+              return v;
+            }
+          } catch (_) {}
+          return Object.prototype.hasOwnProperty.call(this.memory, key) ? this.memory[key] : null;
+        },
+
+        setItem(key, val) {
+          const strVal = String(val);
+          this.cache[key] = strVal;
+          this.memory[key] = strVal;
+          if (this.mode === 'indexeddb' && this.db) {
+            try {
+              const tx = this.db.transaction(this.storeName, 'readwrite');
+              tx.objectStore(this.storeName).put(strVal, key);
+            } catch (_) {}
+          }
+          try {
+            window.localStorage.setItem(key, strVal);
+          } catch (_) {}
+        },
+
+        getModeLabel() {
+          if (this.mode === 'indexeddb') return 'IndexedDB';
+          if (this.mode === 'localstorage') return 'LocalStorage';
+          return 'Mémoire vive';
         }
       };
 
@@ -2155,10 +2343,29 @@
           monstera: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#DCEBDC"/><path d="M156 175 H244 L235 238 H165 Z" fill="#F5F0E6" stroke="#D4CCC0" stroke-width="3"/><path d="M200 175 C192 135, 152 112, 134 92 M200 175 C208 130, 245 104, 266 84" stroke="#2A5C45" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="132" cy="92" rx="44" ry="30" transform="rotate(-22 132 92)" fill="#40916C"/><ellipse cx="266" cy="86" rx="46" ry="32" transform="rotate(20 266 86)" fill="#2A5C45"/><ellipse cx="200" cy="72" rx="42" ry="28" fill="#52B788"/></svg>`,
           pilea: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#FFE3EE"/><path d="M160 175 H240 L232 238 H168 Z" fill="#FF8BB7" stroke="#E25A8E" stroke-width="3"/><line x1="200" y1="175" x2="200" y2="112" stroke="#3B7A57" stroke-width="5" stroke-linecap="round"/><circle cx="154" cy="116" r="22" fill="#52B788"/><circle cx="246" cy="114" r="22" fill="#40916C"/><circle cx="176" cy="84" r="20" fill="#74C69D"/><circle cx="226" cy="86" r="20" fill="#52B788"/><circle cx="200" cy="66" r="18" fill="#95D5B2"/></svg>`,
           calathea: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#DFF7C6"/><path d="M158 176 H242 L234 238 H166 Z" fill="#EFEAE2" stroke="#D1C7B8" stroke-width="3"/><ellipse cx="148" cy="105" rx="42" ry="28" transform="rotate(-20 148 105)" fill="#52B788" stroke="#FFFFFF" stroke-width="2.5"/><ellipse cx="252" cy="105" rx="42" ry="28" transform="rotate(20 252 105)" fill="#40916C" stroke="#FFFFFF" stroke-width="2.5"/><ellipse cx="200" cy="82" rx="44" ry="30" fill="#74C69D" stroke="#FFFFFF" stroke-width="2.5"/></svg>`,
-          orchidee: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#FDF2D6"/><path d="M162 178 H238 L230 238 H170 Z" fill="#FFFFFF" stroke="#E5D4DC" stroke-width="3"/><ellipse cx="168" cy="174" rx="30" ry="10" fill="#2A5C45"/><ellipse cx="232" cy="174" rx="30" ry="10" fill="#40916C"/><path d="M200 178 C200 132, 212 92, 196 62" stroke="#3B7A57" stroke-width="4" fill="none"/><circle cx="196" cy="66" r="16" fill="#FF8BB7"/><circle cx="196" cy="66" r="6" fill="#FFE082"/><circle cx="210" cy="100" r="15" fill="#FF639A"/><circle cx="210" cy="100" r="5" fill="#FFE082"/></svg>`
+          orchidee: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#FDF2D6"/><path d="M162 178 H238 L230 238 H170 Z" fill="#FFFFFF" stroke="#E5D4DC" stroke-width="3"/><ellipse cx="168" cy="174" rx="30" ry="10" fill="#2A5C45"/><ellipse cx="232" cy="174" rx="30" ry="10" fill="#40916C"/><path d="M200 178 C200 132, 212 92, 196 62" stroke="#3B7A57" stroke-width="4" fill="none"/><circle cx="196" cy="66" r="16" fill="#FF8BB7"/><circle cx="196" cy="66" r="6" fill="#FFE082"/><circle cx="210" cy="100" r="15" fill="#FF639A"/><circle cx="210" cy="100" r="5" fill="#FFE082"/></svg>`,
+          cactus: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#FDF0DF"/><circle cx="200" cy="112" r="84" fill="#FFFFFF" opacity="0.55"/><path d="M156 176 H244 L235 238 H165 Z" fill="#D98262" stroke="#BA6345" stroke-width="3"/><rect x="184" y="66" width="32" height="110" rx="16" fill="#3D8B5E"/><path d="M184 118 H164 C156 118, 156 108, 156 96" fill="none" stroke="#52B788" stroke-width="16" stroke-linecap="round"/><path d="M216 106 H236 C244 106, 244 96, 244 82" fill="none" stroke="#2A5C45" stroke-width="16" stroke-linecap="round"/><circle cx="200" cy="60" r="9" fill="#FF639A"/></svg>`,
+          succulente: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#E6F4EC"/><path d="M152 178 H248 L238 238 H162 Z" fill="#F2EDE4" stroke="#CFC7BA" stroke-width="3"/><ellipse cx="152" cy="158" rx="34" ry="18" transform="rotate(-18 152 158)" fill="#52B788"/><ellipse cx="248" cy="158" rx="34" ry="18" transform="rotate(18 248 158)" fill="#40916C"/><ellipse cx="174" cy="138" rx="28" ry="18" transform="rotate(-32 174 138)" fill="#74C69D"/><ellipse cx="226" cy="138" rx="28" ry="18" transform="rotate(32 226 138)" fill="#52B788"/><ellipse cx="200" cy="126" rx="24" ry="22" fill="#95D5B2" stroke="#FF89B4" stroke-width="2"/></svg>`,
+          fougere: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#E2F0E3"/><path d="M158 176 H242 L234 238 H166 Z" fill="#E8DFD3" stroke="#C7BBA9" stroke-width="3"/><path d="M200 176 C172 136, 134 118, 114 124 M200 176 C228 136, 266 118, 286 124 M200 176 C182 126, 158 92, 144 76 M200 176 C218 126, 242 92, 256 76 M200 176 V64" stroke="#2A5C45" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="144" cy="122" rx="28" ry="11" transform="rotate(-14 144 122)" fill="#40916C"/><ellipse cx="256" cy="122" rx="28" ry="11" transform="rotate(14 256 122)" fill="#40916C"/><ellipse cx="168" cy="96" rx="26" ry="10" transform="rotate(-42 168 96)" fill="#52B788"/><ellipse cx="232" cy="96" rx="26" ry="10" transform="rotate(42 232 96)" fill="#52B788"/><ellipse cx="200" cy="86" rx="12" ry="28" fill="#74C69D"/></svg>`,
+          palmier: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#EAF4E2"/><path d="M160 176 H240 L232 238 H168 Z" fill="#F5F0E6" stroke="#D4CCC0" stroke-width="3"/><path d="M196 176 L192 118 M204 176 L208 118" stroke="#6F8F5E" stroke-width="5" stroke-linecap="round"/><path d="M196 120 C162 96, 132 106, 118 128" stroke="#2A5C45" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M204 120 C238 96, 268 106, 282 128" stroke="#2A5C45" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M198 118 C174 82, 148 74, 132 82" stroke="#40916C" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M202 118 C226 82, 252 74, 268 82" stroke="#40916C" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M200 116 V64" stroke="#52B788" stroke-width="7" fill="none" stroke-linecap="round"/></svg>`,
+          fleur: `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="260" viewBox="0 0 400 260"><rect width="400" height="260" fill="#FFE8F1"/><path d="M158 176 H242 L234 238 H166 Z" fill="#FFFFFF" stroke="#E5C8D5" stroke-width="3"/><ellipse cx="164" cy="162" rx="34" ry="14" transform="rotate(-18 164 162)" fill="#2A5C45"/><ellipse cx="236" cy="162" rx="34" ry="14" transform="rotate(18 236 162)" fill="#40916C"/><path d="M200 176 V98" stroke="#3B7A57" stroke-width="5" stroke-linecap="round"/><circle cx="182" cy="84" r="18" fill="#FF89B4"/><circle cx="218" cy="84" r="18" fill="#FF89B4"/><circle cx="186" cy="112" r="18" fill="#FF639A"/><circle cx="214" cy="112" r="18" fill="#FF639A"/><circle cx="200" cy="72" r="18" fill="#FFA4C6"/><circle cx="200" cy="96" r="12" fill="#FFE082"/></svg>`
         };
         const raw = maps[speciesKey] || maps.ficus;
         return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(raw)}`;
+      }
+
+      function matchBotanicalIconKey(plant) {
+        const hay = `${(plant && plant.commonName) || ''} ${(plant && plant.scientificName) || ''} ${(plant && plant.family) || ''}`.toLowerCase();
+        if (/orchid|phalaenopsis|dendrobium|cattleya|vanda/.test(hay)) return 'orchidee';
+        if (/monstera|philodendron|pothos|epipremnum|anthurium|alocasia|araceae/.test(hay)) return 'monstera';
+        if (/pilea|peperomia|urticaceae/.test(hay)) return 'pilea';
+        if (/calathea|maranta|ctenanthe|stromanthe|marantaceae/.test(hay)) return 'calathea';
+        if (/cactus|cactaceae|opuntia|mammillaria|echinocactus|cereus/.test(hay)) return 'cactus';
+        if (/succulent|echeveria|aloe|haworthia|crassula|sedum|agave|kalanchoe|sempervivum|sans[eé]vi[eè]re|zamioculcas/.test(hay)) return 'succulente';
+        if (/foug[eè]re|fern|nephrolepis|adiantum|asplenium|platycerium/.test(hay)) return 'fougere';
+        if (/palmier|palm|areca|dypsis|chamaedorea|kentia|howea|dracaena|yucca|strelitzia/.test(hay)) return 'palmier';
+        if (/fleur|rose|hibiscus|g[eé]ranium|pelargonium|spathiphyllum|lys|tulipe|hortensia|begonia|saintpaulia|violette|jasmin|lavande|cyclamen/.test(hay)) return 'fleur';
+        return 'ficus';
       }
 
       function buildLessonBannerUri(colorHex) {
@@ -2736,6 +2943,7 @@
 
         activePlant: null,
         activeIsScan: false,
+        activeShowRealPhoto: false,
         aboutFull: false,
 
         scanDataUrl: null,
@@ -2752,22 +2960,35 @@
         quizScore: 0,
         quizLocked: false,
 
-        init() {
+        async init() {
           setupIosPwaAssets();
+          await SafeStorage.init();
 
           this.plants = this.loadJSON('flora_v4_plants', INITIAL_PLANTS);
-          let migratedRepot = false;
+          let migratedPlants = false;
           this.plants.forEach(p => {
             if (!p.repotMonths) {
               p.repotMonths = this.getRepotMonths(p);
-              migratedRepot = true;
+              migratedPlants = true;
             }
             if (!p.lastRepottedAt) {
               p.lastRepottedAt = Date.now();
-              migratedRepot = true;
+              migratedPlants = true;
+            }
+            // Conversion des plantes ajoutées avant la mise à jour :
+            // conserve la photo réelle dans photoUrl et attribue l'icône botanique en pot sur l'accueil
+            if (p.imageUrl && !String(p.imageUrl).startsWith('data:image/svg+xml')) {
+              if (!p.photoUrl) p.photoUrl = p.imageUrl;
+              p.iconKey = p.iconKey || matchBotanicalIconKey(p);
+              p.imageUrl = buildPlantDataUri(p.iconKey);
+              migratedPlants = true;
+            } else if (!p.imageUrl) {
+              p.iconKey = p.iconKey || matchBotanicalIconKey(p);
+              p.imageUrl = buildPlantDataUri(p.iconKey);
+              migratedPlants = true;
             }
           });
-          if (migratedRepot) this.saveJSON('flora_v4_plants', this.plants);
+          if (migratedPlants) this.saveJSON('flora_v4_plants', this.plants);
           this.logs = this.loadJSON('flora_v4_logs', []);
           this.customRooms = this.loadJSON('flora_v4_rooms', []);
           this.academy = this.loadJSON('flora_v4_acad', { readIds: [], xp: 0 });
@@ -2975,8 +3196,19 @@
               this.answerQuiz(Number(btn.dataset.idx));
             } else if (act === 'next-quiz') {
               this.nextQuiz();
+            } else if (act === 'toggle-ps-photo') {
+              this.toggleSheetPhotoView();
+            } else if (act === 'pick-ps-photo') {
+              document.getElementById('input-ps-photo').click();
+            } else if (act === 'remove-ps-photo') {
+              this.removeActivePlantPhoto();
+            } else if (act === 'export-json') {
+              this.exportBackupJson();
+            } else if (act === 'import-json') {
+              document.getElementById('input-import-json').click();
             } else if (act === 'open-settings') {
               document.getElementById('set-apikey').value = SafeStorage.getItem('flora_v4_key') || '';
+              this.updateStorageStatusBadge();
               document.getElementById('settings-modal').classList.add('open');
             } else if (act === 'close-settings') {
               document.getElementById('settings-modal').classList.remove('open');
@@ -2995,6 +3227,7 @@
               this.customRooms = [];
               this.saveJSON('flora_v4_rooms', this.customRooms);
               this.gardenRoom = '';
+              this.updateStorageStatusBadge();
               document.getElementById('settings-modal').classList.remove('open');
               this.renderAll();
               this.toast('Plantes modèles restaurées 🌸');
@@ -3048,6 +3281,21 @@
               document.getElementById('doc-photo-img').src = dataUrl;
               document.getElementById('doc-photo-box').classList.remove('hidden');
             });
+          });
+
+          document.getElementById('input-ps-photo').addEventListener('change', (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            this.compressFile(f, (dataUrl) => {
+              this.setActivePlantPhoto(dataUrl);
+            });
+            e.target.value = '';
+          });
+
+          document.getElementById('input-import-json').addEventListener('change', (e) => {
+            const f = e.target.files?.[0];
+            if (f) this.importBackupJson(f);
+            e.target.value = '';
           });
         },
 
@@ -3241,6 +3489,7 @@
           this.renderReminders();
           this.renderDoctor();
           this.renderGuides();
+          this.updateStorageStatusBadge();
         },
 
         // =====================================================================
@@ -3421,10 +3670,17 @@
         openPlantSheet(plant, isScan) {
           this.activePlant = JSON.parse(JSON.stringify(plant));
           this.activeIsScan = !!isScan;
+          this.activeShowRealPhoto = false;
           this.aboutFull = false;
 
           const p = this.activePlant;
+          if (!p.imageUrl || !String(p.imageUrl).startsWith('data:image/svg+xml')) {
+            if (p.imageUrl && !p.photoUrl) p.photoUrl = p.imageUrl;
+            p.iconKey = p.iconKey || matchBotanicalIconKey(p);
+            p.imageUrl = buildPlantDataUri(p.iconKey);
+          }
           document.getElementById('ps-img').src = p.imageUrl;
+          this.refreshSheetPhotoUI();
           document.getElementById('ps-fav').textContent = p.favorite ? '❤️' : '🤍';
           document.getElementById('ps-title').textContent = p.commonName;
           document.getElementById('ps-latin').textContent = p.scientificName;
@@ -3637,12 +3893,163 @@
           }
         },
 
+        refreshSheetPhotoUI() {
+          const p = this.activePlant;
+          if (!p) return;
+          const hasPhoto = Boolean(p.photoUrl);
+          const heroImg = document.getElementById('ps-img');
+          const toggleBtn = document.getElementById('ps-view-toggle');
+          const photoFrame = document.getElementById('ps-photo-frame');
+          const personalImg = document.getElementById('ps-personal-photo');
+          const emptyMsg = document.getElementById('ps-photo-empty');
+          const photoBtn = document.getElementById('ps-photo-btn');
+
+          if (hasPhoto) {
+            toggleBtn.classList.remove('hidden');
+            if (this.activeShowRealPhoto) {
+              heroImg.src = p.photoUrl;
+              toggleBtn.textContent = '🎨 Voir l’icône jardin';
+            } else {
+              heroImg.src = p.imageUrl;
+              toggleBtn.textContent = '📷 Voir ma photo';
+            }
+            personalImg.src = p.photoUrl;
+            photoFrame.classList.remove('hidden');
+            emptyMsg.classList.add('hidden');
+            photoBtn.textContent = '🔄 Remplacer ma photo';
+          } else {
+            this.activeShowRealPhoto = false;
+            heroImg.src = p.imageUrl;
+            toggleBtn.classList.add('hidden');
+            photoFrame.classList.add('hidden');
+            emptyMsg.classList.remove('hidden');
+            photoBtn.textContent = '📷 Ajouter ma photo';
+          }
+        },
+
+        toggleSheetPhotoView() {
+          if (!this.activePlant || !this.activePlant.photoUrl) return;
+          this.activeShowRealPhoto = !this.activeShowRealPhoto;
+          this.refreshSheetPhotoUI();
+        },
+
+        setActivePlantPhoto(dataUrl) {
+          if (!this.activePlant || !dataUrl) return;
+          this.activePlant.photoUrl = dataUrl;
+          this.activeShowRealPhoto = true;
+          if (!this.activeIsScan) {
+            const idx = this.plants.findIndex(x => x.id === this.activePlant.id);
+            if (idx !== -1) {
+              this.plants[idx].photoUrl = dataUrl;
+              this.saveJSON('flora_v4_plants', this.plants);
+              this.renderGarden();
+            }
+          }
+          this.refreshSheetPhotoUI();
+          this.toast('Photo personnelle enregistrée 📷✨');
+        },
+
+        removeActivePlantPhoto() {
+          if (!this.activePlant) return;
+          delete this.activePlant.photoUrl;
+          this.activeShowRealPhoto = false;
+          if (!this.activeIsScan) {
+            const idx = this.plants.findIndex(x => x.id === this.activePlant.id);
+            if (idx !== -1) {
+              delete this.plants[idx].photoUrl;
+              this.saveJSON('flora_v4_plants', this.plants);
+              this.renderGarden();
+            }
+          }
+          this.refreshSheetPhotoUI();
+          this.toast('Photo personnelle supprimée 🌿');
+        },
+
+        updateStorageStatusBadge() {
+          const badge = document.getElementById('db-status-badge');
+          if (!badge) return;
+          const nbPlants = this.plants.length;
+          const nbPhotos = this.plants.filter(p => Boolean(p.photoUrl)).length;
+          const pTxt = `${nbPlants} plante${nbPlants > 1 ? 's' : ''}`;
+          const phTxt = `${nbPhotos} photo${nbPhotos > 1 ? 's' : ''}`;
+          badge.textContent = `💾 ${SafeStorage.getModeLabel()} · ${pTxt} · ${phTxt}`;
+        },
+
+        exportBackupJson() {
+          try {
+            const payload = {
+              app: 'Flora — Jardin Enchanté',
+              version: 4,
+              exportedAt: new Date().toISOString(),
+              plants: this.plants,
+              logs: this.logs,
+              customRooms: this.customRooms,
+              academy: this.academy
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `flora-jardin-${dateStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+            this.toast('Sauvegarde .json téléchargée 📤✨');
+          } catch (e) {
+            this.toast('Impossible d’exporter le fichier JSON.');
+          }
+        },
+
+        importBackupJson(file) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const data = JSON.parse(String(ev.target.result || ''));
+              if (!data || !Array.isArray(data.plants)) {
+                throw new Error('Format de sauvegarde invalide');
+              }
+              this.plants = data.plants.map(p => {
+                const copy = { ...p };
+                if (copy.imageUrl && !String(copy.imageUrl).startsWith('data:image/svg+xml')) {
+                  if (!copy.photoUrl) copy.photoUrl = copy.imageUrl;
+                  copy.iconKey = copy.iconKey || matchBotanicalIconKey(copy);
+                  copy.imageUrl = buildPlantDataUri(copy.iconKey);
+                } else if (!copy.imageUrl) {
+                  copy.iconKey = copy.iconKey || matchBotanicalIconKey(copy);
+                  copy.imageUrl = buildPlantDataUri(copy.iconKey);
+                }
+                return copy;
+              });
+              this.logs = Array.isArray(data.logs) ? data.logs : [];
+              this.customRooms = Array.isArray(data.customRooms) ? data.customRooms : [];
+              this.academy = data.academy && typeof data.academy === 'object' ? data.academy : { readIds: [], xp: 0 };
+
+              this.saveJSON('flora_v4_plants', this.plants);
+              this.saveJSON('flora_v4_logs', this.logs);
+              this.saveJSON('flora_v4_rooms', this.customRooms);
+              this.saveJSON('flora_v4_acad', this.academy);
+
+              this.updateStorageStatusBadge();
+              this.renderAll();
+              this.toast(`Jardin restauré (${this.plants.length} plantes) 📥🌸`);
+            } catch (err) {
+              this.toast('Fichier JSON non reconnu ou corrompu.');
+            }
+          };
+          reader.readAsText(file);
+        },
+
         saveScanToGarden() {
           if (!this.activePlant) return;
           const months = this.getRepotMonths(this.activePlant);
+          const iconKey = this.activePlant.iconKey || matchBotanicalIconKey(this.activePlant);
           const item = {
             ...this.activePlant,
             id: 'p-' + Date.now(),
+            iconKey,
+            imageUrl: buildPlantDataUri(iconKey),
             lastWateredAt: Date.now(),
             repotMonths: months,
             repotText: `Tous les ${months} mois`,
@@ -3687,7 +4094,9 @@
             parsed.repotMonths = Math.max(3, Math.min(60, Number(parsed.repotMonths) || 24));
             parsed.repotText = parsed.repotText || `Tous les ${parsed.repotMonths} mois`;
             parsed.healthStatus = parsed.healthStatus === 'warning' ? 'warning' : 'healthy';
-            parsed.imageUrl = this.scanDataUrl;
+            parsed.iconKey = matchBotanicalIconKey(parsed);
+            parsed.imageUrl = buildPlantDataUri(parsed.iconKey);
+            parsed.photoUrl = this.scanDataUrl;
             this.openPlantSheet(parsed, true);
           } catch (e) {
             console.error('Scan IA :', e);
