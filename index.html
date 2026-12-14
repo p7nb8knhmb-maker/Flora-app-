@@ -1252,6 +1252,125 @@
       gap: 5px;
     }
     .hero-view-toggle:active { transform: scale(0.95); }
+
+    .multi-photo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      width: 100%;
+    }
+    .photo-slot-card {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1.5px solid #FFFFFF;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: 0 4px 10px rgba(42, 92, 69, 0.08);
+    }
+    .photo-slot-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .photo-slot-tag {
+      position: absolute;
+      bottom: 4px;
+      left: 4px;
+      right: 4px;
+      padding: 2px 5px;
+      border-radius: 8px;
+      background: rgba(27, 63, 47, 0.78);
+      color: #FFFFFF;
+      font-size: 9px;
+      font-weight: 800;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .photo-slot-del {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.92);
+      color: #A62658;
+      font-size: 11px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .photo-slot-add {
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      border: 1.5px dashed rgba(42, 92, 69, 0.32);
+      background: rgba(255, 255, 255, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--forest);
+      padding: 4px;
+      text-align: center;
+    }
+    .ctx-chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid rgba(42, 92, 69, 0.16);
+      color: var(--forest);
+      transition: all 0.15s ease;
+    }
+    .ctx-chip.active {
+      background: var(--forest);
+      color: #FFFFFF;
+      border-color: var(--forest);
+    }
+    .pro-toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(255, 99, 154, 0.35);
+      color: var(--forest);
+    }
+    .pro-toggle-pill.active {
+      background: linear-gradient(135deg, #FF639A 0%, #2A5C45 100%);
+      color: #FFFFFF;
+      border-color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(255, 99, 154, 0.25);
+    }
+    .cand-card {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 1.5px solid rgba(42, 92, 69, 0.14);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .cand-card.selected {
+      border-color: var(--flora-pink);
+      background: rgba(255, 227, 238, 0.55);
+    }
+    .cand-card:active { transform: scale(0.98); }
   </style>
 </head>
 <body>
@@ -1418,18 +1537,44 @@
             </p>
           </div>
 
+          <div style="display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btn-scan-pro" class="pro-toggle-pill" data-action="toggle-scan-pro">
+              🔬 Mode Haute Précision (Pro) : <span id="scan-pro-state">Auto</span>
+            </button>
+          </div>
+
           <div id="scan-dropzone" class="scan-dropzone">
-            <div id="scan-preview-box" class="hidden" style="width:100%; border-radius:18px; overflow:hidden; position:relative; border:2px solid #FFFFFF;">
-              <img id="scan-preview-img" src="" alt="Aperçu plante" style="width:100%; height:190px; object-fit:cover;" />
-              <button type="button" data-action="clear-scan" style="position:absolute; top:8px; right:8px; width:30px; height:30px; border-radius:50%; background:rgba(255,255,255,0.92); font-weight:800;">✕</button>
+            <div id="scan-preview-box" class="hidden" style="width:100%; display:flex; flex-direction:column; gap:8px;">
+              <div class="row-between" style="font-size:11px; font-weight:800; color:var(--forest-muted);">
+                <span id="scan-photo-count">1 / 3 photos (Vue d’ensemble, feuille, revers)</span>
+                <button type="button" data-action="clear-scan" style="color:#A62658; font-weight:800;">Tout effacer</button>
+              </div>
+              <div id="scan-multi-grid" class="multi-photo-grid"></div>
             </div>
 
             <input type="file" id="input-camera" accept="image/*" capture="environment" class="hidden" />
-            <input type="file" id="input-gallery" accept="image/*" class="hidden" />
+            <input type="file" id="input-gallery" accept="image/*" multiple class="hidden" />
 
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%;">
-              <button type="button" class="btn-soft" data-action="open-camera">📸 Caméra</button>
-              <button type="button" class="btn-soft" data-action="open-gallery">🖼️ Galerie</button>
+              <button type="button" id="btn-scan-cam" class="btn-soft" data-action="open-camera">📸 Caméra</button>
+              <button type="button" id="btn-scan-gal" class="btn-soft" data-action="open-gallery">🖼️ Galerie (1–3)</button>
+            </div>
+
+            <!-- Contexte rapide optionnel avant le scan -->
+            <div style="width:100%; text-align:left; background:rgba(255,255,255,0.72); border-radius:16px; padding:10px; border:1px solid rgba(255,255,255,0.9); display:flex; flex-direction:column; gap:8px;">
+              <div style="font-size:11px; font-weight:800; color:var(--forest-muted);">🧭 Contexte rapide (optionnel) :</div>
+              <div style="display:flex; flex-wrap:wrap; gap:5px;">
+                <button type="button" class="ctx-chip" data-action="scan-ctx-loc" data-val="Intérieur lumineux">☀️ Intérieur lumineux</button>
+                <button type="button" class="ctx-chip" data-action="scan-ctx-loc" data-val="Mi-ombre">⛅ Mi-ombre</button>
+                <button type="button" class="ctx-chip" data-action="scan-ctx-loc" data-val="Extérieur">🌳 Extérieur</button>
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1.35fr; gap:6px;">
+                <select id="scan-ctx-room" style="width:100%; padding:7px 9px; border-radius:12px; border:1px solid var(--sage-border); background:#FFFFFF; font-size:11.5px; font-weight:700; color:var(--forest); outline:none;">
+                  <option value="">📍 Pièce...</option>
+                </select>
+                <input type="text" id="scan-ctx-note" maxlength="80" placeholder="Note (ex. achetée hier, revers collant)"
+                       style="width:100%; padding:7px 10px; border-radius:12px; border:1px solid var(--sage-border); background:#FFFFFF; font-size:11.5px; font-weight:700; outline:none;" />
+              </div>
             </div>
 
             <button type="button" id="btn-analyze-scan" class="btn-flora" disabled data-action="run-scan">
@@ -1476,13 +1621,15 @@
             <div style="font-size:12.5px; font-weight:800;">1. Sélectionne une plante de ton jardin :</div>
             <div id="doc-plant-chips" class="chip-scroller"></div>
 
-            <div style="font-size:12.5px; font-weight:800; margin-top:2px;">2. Photo de l'état actuel des feuilles (optionnel) :</div>
-            <input type="file" id="input-doc-photo" accept="image/*" class="hidden" />
-            <div id="doc-photo-box" class="hidden" style="position:relative; border-radius:16px; overflow:hidden; border:1.5px solid #FFFFFF;">
-              <img id="doc-photo-img" src="" alt="Symptôme" style="width:100%; height:150px; object-fit:cover;" />
-              <button type="button" data-action="clear-doc-photo" style="position:absolute; top:8px; right:8px; width:28px; height:28px; border-radius:50%; background:rgba(255,255,255,0.92); font-weight:800;">✕</button>
+            <div class="row-between" style="margin-top:2px;">
+              <span style="font-size:12.5px; font-weight:800;">2. Photos (feuille, revers, terreau — max 3) :</span>
+              <span id="doc-photo-count" style="font-size:11px; font-weight:800; color:var(--forest-muted);">0 / 3</span>
             </div>
-            <button type="button" class="btn-soft" style="width:100%;" data-action="open-doc-photo">📷 Ajouter une photo des feuilles</button>
+            <input type="file" id="input-doc-photo" accept="image/*" multiple class="hidden" />
+            <div id="doc-photo-box" class="hidden" style="width:100%;">
+              <div id="doc-multi-grid" class="multi-photo-grid"></div>
+            </div>
+            <button type="button" id="btn-doc-photo" class="btn-soft" style="width:100%;" data-action="open-doc-photo">📷 Ajouter des photos (1 à 3 angles)</button>
 
             <div style="font-size:12.5px; font-weight:800; margin-top:2px;">3. Symptômes observés :</div>
             <div id="doc-symptoms-box" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
@@ -1625,6 +1772,12 @@
           </div>
 
           <div class="plant-header-overlap glass-card-strong">
+            <div id="ps-conf-row" class="hidden" style="display:flex; justify-content:center; align-items:center; gap:6px; margin-bottom:6px; flex-wrap:wrap;">
+              <span id="ps-conf-pill" style="padding:3px 11px; border-radius:999px; font-size:11px; font-weight:800;"></span>
+              <button type="button" id="ps-cand-toggle" class="hidden" data-action="toggle-ps-candidates" style="padding:3px 10px; border-radius:999px; background:rgba(255,255,255,0.9); border:1px solid var(--sage-border); font-size:10.5px; font-weight:800; color:var(--forest);">
+                🔍 Espèces proches
+              </button>
+            </div>
             <h2 id="ps-title" style="font-family:var(--font-round); font-size:23px; font-weight:800; color:var(--forest);">Ficus bonsaï</h2>
             <p id="ps-latin" style="font-size:13.5px; font-style:italic; font-weight:600; color:var(--forest-muted); margin-top:2px;">Ficus microcarpa</p>
             <div class="sage-pills-row">
@@ -1632,6 +1785,20 @@
               <span id="ps-env" class="sage-pill">Intérieur</span>
               <span id="ps-diff" class="sage-pill">Facile</span>
               <span id="ps-fam" class="sage-pill">Moraceae</span>
+            </div>
+
+            <!-- Bandeau de sélection parmi les 3 espèces candidates si confiance < 75% -->
+            <div id="ps-candidates-box" class="hidden" style="margin-top:12px; padding:11px; border-radius:18px; background:rgba(253,242,214,0.82); border:1px solid rgba(229,169,59,0.45); text-align:left; display:flex; flex-direction:column; gap:7px;">
+              <div style="font-size:11.5px; font-weight:800; color:#7A5110;">
+                🤔 Plusieurs espèces se ressemblent — choisis celle qui correspond le mieux :
+              </div>
+              <div id="ps-candidates-list" style="display:flex; flex-direction:column; gap:6px;"></div>
+            </div>
+
+            <!-- Indices visuels observés par l'IA -->
+            <div id="ps-clues-box" class="hidden" style="margin-top:10px; padding:9px 11px; border-radius:15px; background:rgba(229,239,228,0.65); text-align:left;">
+              <div style="font-size:10.5px; font-weight:800; color:var(--forest); margin-bottom:4px;">🔬 Indices morphologiques observés :</div>
+              <div id="ps-clues-list" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
             </div>
           </div>
 
@@ -2374,15 +2541,55 @@
       }
 
       // =========================================================================
-      // 4. ROUTEUR IA MULTIMODAL (CACHE ROUTE + TIMEOUT + SCHÉMA JSON + RETRY)
+      // 4. ROUTEUR IA MULTIMODAL (PRO / FLASH + MEDIA_RESOLUTION_HIGH + SAISON)
       // =========================================================================
-      const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
+      const GEMINI_MODELS_FAST = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
+      const GEMINI_MODELS_PRO = ['gemini-2.5-pro', 'gemini-3.1-pro-preview', 'gemini-2.5-flash', 'gemini-3.5-flash'];
+
+      function getSeasonalBotanicalContext() {
+        const now = new Date();
+        const m = now.getMonth();
+        const dateStr = now.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+        const monthName = now.toLocaleDateString('fr-FR', { month: 'long' });
+        let season = 'Printemps';
+        let careNote = 'Reprise végétative : croissance active, augmenter progressivement les apports en eau et reprendre la fertilisation légère.';
+        if (m === 11 || m === 0 || m === 1) {
+          season = 'Hiver';
+          careNote = 'Repos végétatif (hémisphère Nord) : espacer davantage les arrosages, suspendre l’engrais, et surveiller l’air sec dû au chauffage intérieur.';
+        } else if (m >= 5 && m <= 7) {
+          season = 'Été';
+          careNote = 'Forte chaleur et luminosité intense : surveiller l’évaporation rapide du substrat, protéger du soleil direct brûlant et maintenir l’hygrométrie.';
+        } else if (m >= 8 && m <= 10) {
+          season = 'Automne';
+          careNote = 'Ralentissement progressif de la croissance et baisse de lumière : réduire peu à peu la fréquence d’arrosage et espacer les apports d’engrais.';
+        }
+        return `Contexte temporel et climatique : nous sommes le ${dateStr} (${monthName}, saison : ${season}, hémisphère Nord — climat tempéré européen). ${careNote} Adapte impérativement wateringDays, fertilizeText et les conseils d'humidité à cette saison actuelle.`;
+      }
 
       const PLANT_SCAN_SCHEMA = {
         type: 'OBJECT',
         properties: {
+          visualClues: {
+            type: 'ARRAY',
+            items: { type: 'STRING' }
+          },
+          isPlant: { type: 'BOOLEAN' },
+          confidence: { type: 'INTEGER' },
           commonName: { type: 'STRING' },
           scientificName: { type: 'STRING' },
+          candidates: {
+            type: 'ARRAY',
+            items: {
+              type: 'OBJECT',
+              properties: {
+                commonName: { type: 'STRING' },
+                scientificName: { type: 'STRING' },
+                probability: { type: 'INTEGER' },
+                distinguishingFeature: { type: 'STRING' }
+              },
+              required: ['commonName', 'scientificName', 'probability', 'distinguishingFeature']
+            }
+          },
           environment: { type: 'STRING' },
           difficulty: { type: 'STRING' },
           family: { type: 'STRING' },
@@ -2413,16 +2620,17 @@
           varieties: { type: 'ARRAY', items: { type: 'STRING' } }
         },
         required: [
-          'commonName', 'scientificName', 'environment', 'difficulty', 'family',
-          'healthStatus', 'healthLabel', 'wateringDays', 'fertilizeText',
-          'repotMonths', 'repotText', 'pruningMonths', 'aboutText', 'tips',
-          'lightText', 'tempText', 'humidText', 'toxicPets', 'toxicHumans', 'varieties'
+          'visualClues', 'isPlant', 'confidence', 'commonName', 'scientificName', 'candidates',
+          'environment', 'difficulty', 'family', 'healthStatus', 'healthLabel',
+          'wateringDays', 'fertilizeText', 'repotMonths', 'repotText', 'pruningMonths',
+          'aboutText', 'tips', 'lightText', 'tempText', 'humidText', 'toxicPets', 'toxicHumans', 'varieties'
         ]
       };
 
       const DOCTOR_DIAG_SCHEMA = {
         type: 'OBJECT',
         properties: {
+          visualClues: { type: 'ARRAY', items: { type: 'STRING' } },
           badge: { type: 'STRING' },
           observation: { type: 'STRING' },
           cause: { type: 'STRING' },
@@ -2430,7 +2638,7 @@
           prevention: { type: 'STRING' },
           suggestedDays: { type: 'INTEGER' }
         },
-        required: ['badge', 'observation', 'cause', 'plan', 'prevention', 'suggestedDays']
+        required: ['visualClues', 'badge', 'observation', 'cause', 'plan', 'prevention', 'suggestedDays']
       };
 
       const API_TEST_SCHEMA = {
@@ -2473,7 +2681,7 @@
         }
       }
 
-      async function callGeminiVision(prompt, base64Image = null, mimeType = 'image/jpeg', options = {}) {
+      async function callGeminiVision(prompt, imagesInput = null, mimeType = 'image/jpeg', options = {}) {
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
           throw new Error('Tu es hors ligne — active internet pour utiliser l’IA.');
         }
@@ -2484,17 +2692,33 @@
           throw new Error('Aucune clé API : ajoute-la dans Réglages ⚙️');
         }
         const encodedKey = encodeURIComponent(apiKey);
-        const keySig = apiKey.slice(0, 8) + ':' + apiKey.length;
+        const usePro = Boolean(options.usePro);
+        const tierTag = usePro ? 'pro' : 'fast';
+        const keySig = apiKey.slice(0, 8) + ':' + apiKey.length + ':' + tierTag;
 
         const parts = [{ text: prompt }];
-        if (base64Image) {
-          parts.push({ inlineData: { mimeType, data: base64Image } });
+        let hasImages = false;
+        if (Array.isArray(imagesInput) && imagesInput.length > 0) {
+          hasImages = true;
+          imagesInput.forEach((imgObj, idx) => {
+            if (!imgObj || !imgObj.b64) return;
+            if (imgObj.label) {
+              parts.push({ text: `Photo ${idx + 1} (${imgObj.label}) :` });
+            }
+            parts.push({ inlineData: { mimeType: imgObj.mimeType || mimeType, data: imgObj.b64 } });
+          });
+        } else if (typeof imagesInput === 'string' && imagesInput) {
+          hasImages = true;
+          parts.push({ inlineData: { mimeType, data: imagesInput } });
         }
 
         const generationConfig = {
           responseMimeType: 'application/json',
-          temperature: typeof options.temperature === 'number' ? options.temperature : 0.3
+          temperature: typeof options.temperature === 'number' ? options.temperature : 0.25
         };
+        if (hasImages) {
+          generationConfig.mediaResolution = 'MEDIA_RESOLUTION_HIGH';
+        }
         if (options.responseSchema) {
           generationConfig.responseSchema = options.responseSchema;
         }
@@ -2510,8 +2734,8 @@
         const GL = 'https://generativelanguage.googleapis.com/v1beta/models';
         const VX = 'https://aiplatform.googleapis.com/v1/publishers/google/models';
         const bases = apiKey.startsWith('AQ.') ? [GL, VX] : [GL];
+        const modelList = usePro ? GEMINI_MODELS_PRO : GEMINI_MODELS_FAST;
 
-        // Construire la file (service, modèle) en plaçant en tête la route déjà validée en cache
         const candidates = [];
         let cached = null;
         try {
@@ -2526,7 +2750,7 @@
           candidates.push({ base: cached.base, model: cached.model });
         }
         for (const base of bases) {
-          for (const model of GEMINI_MODELS) {
+          for (const model of modelList) {
             if (!candidates.some(c => c.base === base && c.model === model)) {
               candidates.push({ base, model });
             }
@@ -2547,14 +2771,22 @@
             ? { 'Content-Type': 'application/json' }
             : { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey };
 
-          // 1 tentative + 1 retry automatique après 1,5 s si 429 ou 5xx
+          let activePayload = payload;
           let resp = null;
           for (let attempt = 0; attempt < 2; attempt++) {
             resp = await fetchWithTimeout(
               url,
-              { method: 'POST', headers, body: JSON.stringify(payload) },
-              options.timeoutMs || 22000
+              { method: 'POST', headers, body: JSON.stringify(activePayload) },
+              options.timeoutMs || (usePro ? 32000 : 22000)
             );
+            if (resp.status === 400 && activePayload.generationConfig && activePayload.generationConfig.mediaResolution) {
+              const errProbe = await resp.clone().text().catch(() => '');
+              if (/mediaResolution|media_resolution/i.test(errProbe)) {
+                const { mediaResolution, ...restCfg } = activePayload.generationConfig;
+                activePayload = { ...activePayload, generationConfig: restCfg };
+                continue;
+              }
+            }
             if (resp.ok || ![429, 500, 502, 503, 504].includes(resp.status) || attempt === 1) {
               break;
             }
@@ -2586,7 +2818,6 @@
           const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
           const parsed = JSON.parse(cleanJson);
 
-          // Mémoriser cette route valide pour que les prochains appels partent en 1 seule requête
           SafeStorage.setItem('flora_v4_api_route', JSON.stringify({ keySig, base, model }));
           callGeminiVision.lastRoute = `${label} · ${model}`;
           return parsed;
@@ -2944,14 +3175,16 @@
         activePlant: null,
         activeIsScan: false,
         activeShowRealPhoto: false,
+        activeShowAllCandidates: false,
         aboutFull: false,
 
-        scanDataUrl: null,
-        scanB64: null,
+        scanPhotos: [],
+        scanHighPrecision: false,
+        scanCtxLocation: '',
 
         docPlantId: null,
         docSymptoms: [],
-        docPhotoB64: null,
+        docPhotos: [],
         lastReport: null,
 
         activeGuideId: null,
@@ -3103,15 +3336,40 @@
               if (this.activePlant && !this.activeIsScan) this.repotPlant(this.activePlant.id, true);
             } else if (act === 'enable-notifs') {
               this.toast('Rappels d’arrosage actifs 🔔💧');
+            } else if (act === 'toggle-scan-pro') {
+              this.scanHighPrecision = !this.scanHighPrecision;
+              const pill = document.getElementById('btn-scan-pro');
+              const st = document.getElementById('scan-pro-state');
+              if (pill) pill.classList.toggle('active', this.scanHighPrecision);
+              if (st) st.textContent = this.scanHighPrecision ? 'Activé ✨' : 'Auto';
+              this.toast(this.scanHighPrecision ? 'Mode Haute Précision Pro activé 🔬' : 'Mode standard rapide activé ⚡');
+            } else if (act === 'scan-ctx-loc') {
+              const val = btn.dataset.val || '';
+              this.scanCtxLocation = this.scanCtxLocation === val ? '' : val;
+              document.querySelectorAll('[data-action="scan-ctx-loc"]').forEach(el => {
+                el.classList.toggle('active', el.dataset.val === this.scanCtxLocation);
+              });
             } else if (act === 'open-camera') {
+              if (this.scanPhotos.length >= 3) { this.toast('Maximum 3 photos par analyse 📷'); return; }
               document.getElementById('input-camera').click();
             } else if (act === 'open-gallery') {
+              if (this.scanPhotos.length >= 3) { this.toast('Maximum 3 photos par analyse 📷'); return; }
               document.getElementById('input-gallery').click();
+            } else if (act === 'remove-scan-photo') {
+              const idx = Number(btn.dataset.idx);
+              if (!isNaN(idx)) {
+                this.scanPhotos.splice(idx, 1);
+                this.renderScanPhotos();
+              }
             } else if (act === 'clear-scan') {
-              this.scanDataUrl = null;
-              this.scanB64 = null;
-              document.getElementById('scan-preview-box').classList.add('hidden');
-              document.getElementById('btn-analyze-scan').disabled = true;
+              this.scanPhotos = [];
+              this.renderScanPhotos();
+            } else if (act === 'select-scan-candidate') {
+              const idx = Number(btn.dataset.idx);
+              this.applyScanCandidate(idx);
+            } else if (act === 'toggle-ps-candidates') {
+              this.activeShowAllCandidates = !this.activeShowAllCandidates;
+              this.renderSheetCandidates();
             } else if (act === 'run-scan') {
               this.analyzeScan();
             } else if (act === 'demo-scan') {
@@ -3172,10 +3430,17 @@
                 this.renderDoctor();
               }
             } else if (act === 'open-doc-photo') {
+              if (this.docPhotos.length >= 3) { this.toast('Maximum 3 photos par consultation 📷'); return; }
               document.getElementById('input-doc-photo').click();
+            } else if (act === 'remove-doc-photo') {
+              const idx = Number(btn.dataset.idx);
+              if (!isNaN(idx)) {
+                this.docPhotos.splice(idx, 1);
+                this.renderDocPhotos();
+              }
             } else if (act === 'clear-doc-photo') {
-              this.docPhotoB64 = null;
-              document.getElementById('doc-photo-box').classList.add('hidden');
+              this.docPhotos = [];
+              this.renderDocPhotos();
             } else if (act === 'run-doctor') {
               this.runDoctor();
             } else if (act === 'apply-doc-care') {
@@ -3246,21 +3511,34 @@
           document.getElementById('guides-search').addEventListener('input', () => this.renderGuides());
           document.getElementById('ps-gestures').addEventListener('scroll', () => this.syncGestureDots());
 
-          const handleScanFile = (f) => {
-            if (!f || !f.type.startsWith('image/')) return;
-            this.compressFile(f, (dataUrl, b64) => {
-              this.scanDataUrl = dataUrl;
-              this.scanB64 = b64;
-              document.getElementById('scan-preview-img').src = dataUrl;
-              document.getElementById('scan-preview-box').classList.remove('hidden');
-              document.getElementById('btn-analyze-scan').disabled = false;
+          const angleLabelsScan = ["Vue d'ensemble", 'Gros plan feuille', 'Revers / terreau'];
+          const handleScanFiles = (fileList) => {
+            const files = Array.from(fileList || []).filter(f => f && f.type.startsWith('image/'));
+            if (!files.length) return;
+            const remaining = 3 - this.scanPhotos.length;
+            if (remaining <= 0) {
+              this.toast('Maximum 3 photos atteint 📷');
+              return;
+            }
+            files.slice(0, remaining).forEach((f) => {
+              this.compressFile(f, ({ thumbDataUrl, aiB64 }) => {
+                if (this.scanPhotos.length >= 3) return;
+                const label = angleLabelsScan[this.scanPhotos.length] || `Angle ${this.scanPhotos.length + 1}`;
+                this.scanPhotos.push({ thumbDataUrl, aiB64, label });
+                this.renderScanPhotos();
+              });
             });
           };
 
-          document.getElementById('input-camera').addEventListener('change', (e) => handleScanFile(e.target.files?.[0]));
-          document.getElementById('input-gallery').addEventListener('change', (e) => handleScanFile(e.target.files?.[0]));
+          document.getElementById('input-camera').addEventListener('change', (e) => {
+            handleScanFiles(e.target.files);
+            e.target.value = '';
+          });
+          document.getElementById('input-gallery').addEventListener('change', (e) => {
+            handleScanFiles(e.target.files);
+            e.target.value = '';
+          });
 
-          // Glisser-déposer sur le scanner
           const dropzone = document.getElementById('scan-dropzone');
           dropzone.addEventListener('dragover', (e) => {
             e.preventDefault();
@@ -3270,24 +3548,29 @@
           dropzone.addEventListener('drop', (e) => {
             e.preventDefault();
             dropzone.classList.remove('dragover');
-            handleScanFile(e.dataTransfer?.files?.[0]);
+            handleScanFiles(e.dataTransfer?.files);
           });
 
+          const angleLabelsDoc = ['Feuille atteinte', 'Revers / tige', 'Substrat / pot'];
           document.getElementById('input-doc-photo').addEventListener('change', (e) => {
-            const f = e.target.files?.[0];
-            if (!f) return;
-            this.compressFile(f, (dataUrl, b64) => {
-              this.docPhotoB64 = b64;
-              document.getElementById('doc-photo-img').src = dataUrl;
-              document.getElementById('doc-photo-box').classList.remove('hidden');
+            const files = Array.from(e.target.files || []).filter(f => f && f.type.startsWith('image/'));
+            const remaining = 3 - this.docPhotos.length;
+            files.slice(0, Math.max(0, remaining)).forEach((f) => {
+              this.compressFile(f, ({ thumbDataUrl, aiB64 }) => {
+                if (this.docPhotos.length >= 3) return;
+                const label = angleLabelsDoc[this.docPhotos.length] || `Vue ${this.docPhotos.length + 1}`;
+                this.docPhotos.push({ thumbDataUrl, aiB64, label });
+                this.renderDocPhotos();
+              });
             });
+            e.target.value = '';
           });
 
           document.getElementById('input-ps-photo').addEventListener('change', (e) => {
             const f = e.target.files?.[0];
             if (!f) return;
-            this.compressFile(f, (dataUrl) => {
-              this.setActivePlantPhoto(dataUrl);
+            this.compressFile(f, ({ thumbDataUrl }) => {
+              this.setActivePlantPhoto(thumbDataUrl);
             });
             e.target.value = '';
           });
@@ -3304,22 +3587,98 @@
           reader.onload = (ev) => {
             const img = new Image();
             img.onload = () => {
-              const canvas = document.createElement('canvas');
-              const max = 800;
-              let w = img.width, h = img.height;
-              if (w > max || h > max) {
-                if (w > h) { h = Math.round(h * (max / w)); w = max; }
-                else { w = Math.round(w * (max / h)); h = max; }
-              }
-              canvas.width = w;
-              canvas.height = h;
-              canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-              const url = canvas.toDataURL('image/jpeg', 0.82);
-              cb(url, url.split(',')[1]);
+              const renderScaled = (maxDim, quality) => {
+                const canvas = document.createElement('canvas');
+                let w = img.width, h = img.height;
+                if (w > maxDim || h > maxDim) {
+                  if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+                  else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+                }
+                canvas.width = w;
+                canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                return canvas.toDataURL('image/jpeg', quality);
+              };
+              const thumbDataUrl = renderScaled(600, 0.80);
+              const aiDataUrl = renderScaled(1280, 0.88);
+              cb({
+                thumbDataUrl,
+                aiDataUrl,
+                aiB64: aiDataUrl.split(',')[1]
+              });
             };
             img.src = ev.target.result;
           };
           reader.readAsDataURL(file);
+        },
+
+        renderScanPhotos() {
+          const box = document.getElementById('scan-preview-box');
+          const grid = document.getElementById('scan-multi-grid');
+          const countEl = document.getElementById('scan-photo-count');
+          const btnAnalyze = document.getElementById('btn-analyze-scan');
+          const n = this.scanPhotos.length;
+
+          if (n === 0) {
+            box.classList.add('hidden');
+            btnAnalyze.disabled = true;
+            return;
+          }
+
+          box.classList.remove('hidden');
+          btnAnalyze.disabled = false;
+          countEl.textContent = `${n} / 3 photo${n > 1 ? 's' : ''} prête${n > 1 ? 's' : ''} (HD 1280px)`;
+
+          const angleHints = ['+ Gros plan', '+ Revers/pot'];
+          let htmlSlots = this.scanPhotos.map((ph, i) => `
+            <div class="photo-slot-card">
+              <img src="${ph.thumbDataUrl}" alt="${this.esc(ph.label)}" />
+              <span class="photo-slot-tag">${i + 1}. ${this.esc(ph.label)}</span>
+              <button type="button" class="photo-slot-del" data-action="remove-scan-photo" data-idx="${i}" aria-label="Retirer">✕</button>
+            </div>
+          `).join('');
+
+          if (n < 3) {
+            htmlSlots += `
+              <button type="button" class="photo-slot-add" data-action="open-gallery">
+                <span style="font-size:18px;">＋</span>
+                <span>${angleHints[n - 1] || 'Ajouter angle'}</span>
+              </button>
+            `;
+          }
+          grid.innerHTML = htmlSlots;
+        },
+
+        renderDocPhotos() {
+          const box = document.getElementById('doc-photo-box');
+          const grid = document.getElementById('doc-multi-grid');
+          const countEl = document.getElementById('doc-photo-count');
+          const n = this.docPhotos.length;
+          if (countEl) countEl.textContent = `${n} / 3`;
+
+          if (n === 0) {
+            box.classList.add('hidden');
+            return;
+          }
+          box.classList.remove('hidden');
+          const angleHints = ['+ Revers/tige', '+ Substrat/pot'];
+          let htmlSlots = this.docPhotos.map((ph, i) => `
+            <div class="photo-slot-card">
+              <img src="${ph.thumbDataUrl}" alt="${this.esc(ph.label)}" />
+              <span class="photo-slot-tag">${i + 1}. ${this.esc(ph.label)}</span>
+              <button type="button" class="photo-slot-del" data-action="remove-doc-photo" data-idx="${i}" aria-label="Retirer">✕</button>
+            </div>
+          `).join('');
+
+          if (n < 3) {
+            htmlSlots += `
+              <button type="button" class="photo-slot-add" data-action="open-doc-photo">
+                <span style="font-size:18px;">＋</span>
+                <span>${angleHints[n - 1] || 'Ajouter angle'}</span>
+              </button>
+            `;
+          }
+          grid.innerHTML = htmlSlots;
         },
 
         toast(text) {
@@ -3489,7 +3848,18 @@
           this.renderReminders();
           this.renderDoctor();
           this.renderGuides();
+          this.renderScanRoomSelect();
           this.updateStorageStatusBadge();
+        },
+
+        renderScanRoomSelect() {
+          const sel = document.getElementById('scan-ctx-room');
+          if (!sel) return;
+          const prev = sel.value;
+          const rooms = this.roomList();
+          sel.innerHTML = `<option value="">📍 Pièce...</option>` +
+            rooms.map(r => `<option value="${this.esc(r)}">${this.esc(r)}</option>`).join('');
+          if (prev && rooms.includes(prev)) sel.value = prev;
         },
 
         // =====================================================================
@@ -3671,6 +4041,7 @@
           this.activePlant = JSON.parse(JSON.stringify(plant));
           this.activeIsScan = !!isScan;
           this.activeShowRealPhoto = false;
+          this.activeShowAllCandidates = false;
           this.aboutFull = false;
 
           const p = this.activePlant;
@@ -3690,6 +4061,8 @@
           document.getElementById('ps-room-add').classList.add('hidden');
           document.getElementById('ps-room-input').value = '';
           this.renderRoomPicker();
+          this.renderSheetCandidates();
+          this.renderSheetVisualClues();
 
           this.renderAbout();
 
@@ -3792,6 +4165,93 @@
           const pill = document.getElementById('ps-room');
           pill.textContent = cur ? `📍 ${cur}` : '';
           pill.classList.toggle('hidden', !cur);
+        },
+
+        renderSheetCandidates() {
+          const p = this.activePlant;
+          const confRow = document.getElementById('ps-conf-row');
+          const confPill = document.getElementById('ps-conf-pill');
+          const candToggle = document.getElementById('ps-cand-toggle');
+          const candBox = document.getElementById('ps-candidates-box');
+          const candList = document.getElementById('ps-candidates-list');
+
+          if (!p || !this.activeIsScan || typeof p.confidence !== 'number') {
+            confRow.classList.add('hidden');
+            candBox.classList.add('hidden');
+            return;
+          }
+
+          const conf = Math.max(1, Math.min(100, Math.round(p.confidence)));
+          const cands = Array.isArray(p.candidates) ? p.candidates.slice(0, 3) : [];
+          confRow.classList.remove('hidden');
+
+          if (conf >= 80) {
+            confPill.style.background = '#E3F2E8';
+            confPill.style.color = '#1E4735';
+            confPill.textContent = `✨ Confiance IA : ${conf} %`;
+          } else if (conf >= 60) {
+            confPill.style.background = '#FDF2D6';
+            confPill.style.color = '#8A5A10';
+            confPill.textContent = `🔎 Confiance IA : ${conf} %`;
+          } else {
+            confPill.style.background = '#FFE3EE';
+            confPill.style.color = '#A62658';
+            confPill.textContent = `🤔 Confiance modérée : ${conf} %`;
+          }
+
+          const autoOpen = conf < 75 && cands.length > 1;
+          candToggle.classList.toggle('hidden', cands.length <= 1);
+          const showBox = cands.length > 1 && (autoOpen || this.activeShowAllCandidates);
+          candBox.classList.toggle('hidden', !showBox);
+
+          if (showBox) {
+            candList.innerHTML = cands.map((c, idx) => {
+              const isSelected = (c.scientificName || '').toLowerCase() === (p.scientificName || '').toLowerCase();
+              return `
+                <button type="button" class="cand-card ${isSelected ? 'selected' : ''}" data-action="select-scan-candidate" data-idx="${idx}">
+                  <div class="row-between">
+                    <strong style="font-size:12.5px; color:var(--forest);">${this.esc(c.commonName)}</strong>
+                    <span style="padding:2px 7px; border-radius:999px; background:var(--sage-soft); font-size:10px; font-weight:800;">${c.probability || ''}%</span>
+                  </div>
+                  <div style="font-size:11px; font-style:italic; color:var(--forest-muted);">${this.esc(c.scientificName)}</div>
+                  <div style="font-size:11px; font-weight:600; color:#314A3D; margin-top:2px;">👁️ ${this.esc(c.distinguishingFeature || '')}</div>
+                </button>
+              `;
+            }).join('');
+          }
+        },
+
+        applyScanCandidate(idx) {
+          if (!this.activePlant || !Array.isArray(this.activePlant.candidates)) return;
+          const cand = this.activePlant.candidates[idx];
+          if (!cand) return;
+          this.activePlant.commonName = cand.commonName || this.activePlant.commonName;
+          this.activePlant.scientificName = cand.scientificName || this.activePlant.scientificName;
+          this.activePlant.iconKey = matchBotanicalIconKey(this.activePlant);
+          this.activePlant.imageUrl = buildPlantDataUri(this.activePlant.iconKey);
+          if (cand.distinguishingFeature && !String(this.activePlant.aboutText || '').includes(cand.distinguishingFeature)) {
+            this.activePlant.aboutText = `${cand.distinguishingFeature}. ${this.activePlant.aboutText || ''}`.trim();
+          }
+          document.getElementById('ps-title').textContent = this.activePlant.commonName;
+          document.getElementById('ps-latin').textContent = this.activePlant.scientificName;
+          this.refreshSheetPhotoUI();
+          this.renderAbout();
+          this.renderSheetCandidates();
+          this.toast(`Espèce sélectionnée : ${this.activePlant.commonName} 🌿`);
+        },
+
+        renderSheetVisualClues() {
+          const p = this.activePlant;
+          const box = document.getElementById('ps-clues-box');
+          const list = document.getElementById('ps-clues-list');
+          if (!p || !Array.isArray(p.visualClues) || p.visualClues.length === 0) {
+            box.classList.add('hidden');
+            return;
+          }
+          box.classList.remove('hidden');
+          list.innerHTML = p.visualClues.slice(0, 6).map(clue =>
+            `<span style="padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.88); font-size:10.5px; font-weight:700; color:#314A3D;">• ${this.esc(clue)}</span>`
+          ).join('');
         },
 
         // Toucher la pièce déjà choisie la retire
@@ -4064,39 +4524,68 @@
         },
 
         // =====================================================================
-        // ONGLET 3 : SCANNER IA (UTILISE LE ROUTEUR VERTEX AI / GEMINI)
+        // ONGLET 3 : SCANNER IA (MULTI-ANGLES HD + CONTEXTE + TOP 3 + PRO)
         // =====================================================================
         async analyzeScan() {
-          if (!this.scanB64) return;
+          if (!this.scanPhotos || this.scanPhotos.length === 0) return;
           const loader = document.getElementById('scan-loader');
           const btn = document.getElementById('btn-analyze-scan');
+          const usePro = this.scanHighPrecision || this.scanPhotos.length > 1;
+          loader.textContent = usePro
+            ? '🔬 Analyse botanique Haute Précision (Pro) en cours...'
+            : '🌿 Analyse botanique IA HD en cours...';
           loader.classList.remove('hidden');
           btn.disabled = true;
 
           try {
+            const ctxRoom = (document.getElementById('scan-ctx-room')?.value || '').trim();
+            const ctxNote = (document.getElementById('scan-ctx-note')?.value || '').trim();
+            const contextLines = [];
+            if (this.scanCtxLocation) contextLines.push(`Emplacement indiqué par l'utilisateur : ${this.scanCtxLocation}.`);
+            if (ctxRoom) contextLines.push(`Pièce de la maison : ${ctxRoom}.`);
+            if (ctxNote) contextLines.push(`Note d'observation de l'utilisateur : "${ctxNote}".`);
+            if (this.scanPhotos.length > 1) {
+              contextLines.push(`L'utilisateur a fourni ${this.scanPhotos.length} photos sous différents angles : croise toutes les vues (port général, nervation, revers, substrat) pour affiner l'espèce et l'état sanitaire.`);
+            }
+
             const prompt = [
-              'Identifie précisément la plante sur cette photo et évalue sa santé visible.',
-              'Renseigne : commonName (nom courant français), scientificName, environment ("Intérieur" ou "Extérieur"), difficulty ("Très facile", "Facile", "Intermédiaire" ou "Exigeante"), family (famille botanique),',
-              'healthStatus ("healthy" ou "warning"), healthLabel (court bilan avec 1 emoji),',
-              'wateringDays (entier entre 2 et 30), fertilizeText (ex: "Tous les 21 jours"),',
-              'repotMonths (entier entre 6 et 36), repotText (ex: "Tous les 24 mois"),',
-              'pruningMonths (index des mois de taille de 0=Janvier à 11=Décembre),',
-              'aboutText (description claire de 2 à 3 phrases), tips (4 conseils : Arrosage, Lumière, Humidité, Rempotage),',
-              'lightText, tempText, humidText, toxicPets (booléen), toxicHumans (booléen), varieties (3 variétés proches).'
+              'Analyse attentivement ces photos botaniques.',
+              '1. Commence OBLIGATOIREMENT par remplir visualClues avec 3 à 5 indices morphologiques objectifs observés (forme du limbe, marge, nervation, insertion des pétioles/tige, couleur/état du substrat visible).',
+              '2. Détermine isPlant (true uniquement si une plante, fleur, cactus ou bouture est réellement visible et identifiable ; false si objet, animal, paysage flou sans plante identifiable).',
+              '3. Évalue confidence (score entier de 0 à 100 reflétant la certitude d’identification exacte de l’espèce/cultivar).',
+              '4. Fournis candidates : tableau de 2 à 3 espèces/cultivars les plus probables classés par probabilité décroissante (probability en %), avec pour chacun un critère visuel distinctif court (distinguishingFeature, ex. "Bord des feuilles ondulé → Calathea rufibarba"). Le premier élément doit correspondre à ton identification principale (commonName, scientificName).',
+              '5. Renseigne ensuite : environment ("Intérieur" ou "Extérieur"), difficulty ("Très facile", "Facile", "Intermédiaire" ou "Exigeante"), family (famille botanique), healthStatus ("healthy" ou "warning"), healthLabel (court bilan avec 1 emoji), wateringDays (entier entre 2 et 30 adapté à la saison actuelle), fertilizeText (adapté à la saison actuelle), repotMonths (entier entre 6 et 36), repotText, pruningMonths (index des mois de taille de 0=Janvier à 11=Décembre), aboutText (2 à 3 phrases), tips (4 conseils : Arrosage, Lumière, Humidité, Rempotage adaptés à la saison), lightText, tempText, humidText, toxicPets (booléen), toxicHumans (booléen), varieties (3 variétés proches).',
+              contextLines.length ? '\nContexte fourni :\n' + contextLines.join('\n') : ''
             ].join(' ');
 
-            const parsed = await callGeminiVision(prompt, this.scanB64, 'image/jpeg', {
-              systemInstruction: 'Tu es un botaniste expert francophone. Sois précis, bienveillant et concis.',
-              responseSchema: PLANT_SCAN_SCHEMA
+            const sysPrompt = `Tu es un botaniste taxonomiste et phytopathologiste expert francophone. Observe d'abord les détails morphologiques (nervures, pétioles, tiges, substrat) avant de conclure sur l'espèce. Ne devine jamais au hasard : ajuste honnêtement le score de confiance. ${getSeasonalBotanicalContext()}`;
+
+            const imagesPayload = this.scanPhotos.map(ph => ({
+              b64: ph.aiB64,
+              mimeType: 'image/jpeg',
+              label: ph.label
+            }));
+
+            const parsed = await callGeminiVision(prompt, imagesPayload, 'image/jpeg', {
+              systemInstruction: sysPrompt,
+              responseSchema: PLANT_SCAN_SCHEMA,
+              usePro
             });
+
+            if (parsed.isPlant === false) {
+              this.toast('Aucune plante reconnue sur cette photo — cadre le feuillage de plus près 🌿');
+              return;
+            }
 
             parsed.wateringDays = Math.max(1, Math.min(60, Number(parsed.wateringDays) || 7));
             parsed.repotMonths = Math.max(3, Math.min(60, Number(parsed.repotMonths) || 24));
             parsed.repotText = parsed.repotText || `Tous les ${parsed.repotMonths} mois`;
             parsed.healthStatus = parsed.healthStatus === 'warning' ? 'warning' : 'healthy';
+            if (ctxRoom) parsed.room = ctxRoom;
+            else if (this.scanCtxLocation === 'Extérieur') parsed.environment = 'Extérieur';
             parsed.iconKey = matchBotanicalIconKey(parsed);
             parsed.imageUrl = buildPlantDataUri(parsed.iconKey);
-            parsed.photoUrl = this.scanDataUrl;
+            parsed.photoUrl = this.scanPhotos[0].thumbDataUrl;
             this.openPlantSheet(parsed, true);
           } catch (e) {
             console.error('Scan IA :', e);
@@ -4155,16 +4644,46 @@
           const syms = this.docSymptoms.join(', ') || 'Observation générale du feuillage';
           const notes = (document.getElementById('doc-notes')?.value || '').trim();
           const btn = document.getElementById('btn-run-doc');
+          const hasPhotos = Array.isArray(this.docPhotos) && this.docPhotos.length > 0;
 
-          if (this.docPhotoB64 || notes || this.docSymptoms.length > 0) {
+          if (hasPhotos || notes || this.docSymptoms.length > 0) {
             btn.disabled = true;
-            btn.textContent = '🩺 Analyse botanique IA en cours...';
+            btn.textContent = '🔬 Diagnostic Haute Précision (Pro) en cours...';
             try {
-              const prompt = `Plante : ${p.commonName} (${p.scientificName}), arrosage actuel tous les ${p.wateringDays} jours. Symptômes : ${syms}. Notes : ${notes || 'aucune'}. Analyse la photo (si fournie) et les symptômes pour établir un diagnostic précis et un plan de soin en 3 étapes concrètes.`;
-              const parsed = await callGeminiVision(prompt, this.docPhotoB64, 'image/jpeg', {
-                systemInstruction: 'Tu es un docteur des plantes francophone. Donne un diagnostic fiable, rassurant et actionnable.',
-                responseSchema: DOCTOR_DIAG_SCHEMA
+              const daysSinceWater = p.lastWateredAt ? Math.round((Date.now() - p.lastWateredAt) / DAY_MS) : null;
+              const repotState = this.getRepotState(p);
+              const pastLogs = (this.logs || [])
+                .filter(l => l.plantId === p.id || l.plantName === p.commonName)
+                .slice(0, 3)
+                .map(l => `[${l.date}] ${l.observation} → ${l.cause}`);
+
+              const historyLines = [
+                `Plante : ${p.commonName} (${p.scientificName}), famille ${p.family || 'inconnue'}.`,
+                `Emplacement : ${p.environment || 'Intérieur'}${p.room ? ` — Pièce : ${p.room}` : ''}.`,
+                `Fréquence d'arrosage configurée : tous les ${p.wateringDays} jours${daysSinceWater !== null ? ` (dernier arrosage il y a ${daysSinceWater} jour${daysSinceWater > 1 ? 's' : ''})` : ''}.`,
+                `Dernier rempotage : ${repotState.lastFormatted} (cycle : tous les ${repotState.months} mois, statut : ${repotState.label}).`,
+                pastLogs.length ? `Antécédents dans le carnet de santé : ${pastLogs.join(' ; ')}.` : 'Antécédents médicaux : aucun diagnostic précédent.'
+              ];
+
+              const prompt = [
+                'Établis un diagnostic phytopathologique précis pour cette plante en croisant les photos (si fournies), les symptômes déclarés, l’historique d’entretien réel et la saison actuelle.',
+                'Commence par lister visualClues (indices visuels précis observés sur les feuilles, le revers, les tiges ou le substrat).',
+                'Historique de la plante :\n' + historyLines.join('\n'),
+                `Symptômes cochés : ${syms}.`,
+                `Observations complémentaires : ${notes || 'aucune'}.`,
+                'Propose un diagnostic clair (observation, cause probable principale en tenant compte de l’historique d’arrosage/rempotage et de la saison), un plan de soin en 3 étapes concrètes, une mesure de prévention et suggestedDays (nouvel intervalle d’arrosage conseillé en jours pour cette saison).'
+              ].join('\n\n');
+
+              const imagesPayload = hasPhotos
+                ? this.docPhotos.map(ph => ({ b64: ph.aiB64, mimeType: 'image/jpeg', label: ph.label }))
+                : null;
+
+              const parsed = await callGeminiVision(prompt, imagesPayload, 'image/jpeg', {
+                systemInstruction: `Tu es un docteur des plantes et phytopathologiste expert francophone. Analyse rigoureusement les symptômes et l'historique d'arrosage/rempotage pour éviter les faux diagnostics. ${getSeasonalBotanicalContext()}`,
+                responseSchema: DOCTOR_DIAG_SCHEMA,
+                usePro: true
               });
+
               this.showDoctorReport(
                 p,
                 parsed.badge || 'Soin ciblé ✨',
