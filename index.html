@@ -612,8 +612,8 @@
       left: 0;
       right: 0;
       z-index: 30;
-      padding: 8px 12px max(10px, calc(var(--safe-bottom) - 16px));
-      background: linear-gradient(180deg, rgba(242, 246, 240, 0) 0%, rgba(242, 246, 240, 0.95) 55%);
+      padding: 8px 12px max(12px, calc(var(--safe-bottom) - 8px));
+      background: linear-gradient(180deg, rgba(242, 246, 240, 0) 0%, rgba(242, 246, 240, 0.45) 100%);
       pointer-events: none;
     }
 
@@ -982,24 +982,37 @@
     .hidden { display: none !important; }
 
     /* =========================================================================
-       CORRECTIF iPHONE : le cadre est collé aux 4 bords de l'écran visible,
-       quelle que soit la hauteur de la barre Safari (évite le vide sous le dock)
+       CORRECTIF iPHONE : couvre 100 % de l'écran physique (y compris la zone
+       Home Indicator en bas sur iPhone 15 Plus, en Safari comme en PWA)
        ========================================================================= */
-    html, body { overscroll-behavior: none; }
+    html, body {
+      overscroll-behavior: none;
+      background: #F2F6F0;
+    }
 
     @media (max-width: 499px) {
-      html, body { display: block; }
+      html, body {
+        display: block;
+        height: 100%;
+        min-height: 100lvh;
+        background: linear-gradient(175deg, var(--bg-alfea-top) 0%, var(--bg-alfea-mid) 52%, var(--bg-alfea-bot) 100%);
+      }
       .app-frame {
         position: fixed;
-        inset: 0;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
         width: 100%;
         max-width: none;
-        height: auto;
+        height: 100%;
+        min-height: 100lvh;
         max-height: none;
       }
       .sheet-panel {
         max-width: none;
         height: 100%;
+        min-height: 100lvh;
         max-height: none;
       }
     }
