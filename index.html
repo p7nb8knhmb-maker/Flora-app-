@@ -1494,8 +1494,8 @@
               <p style="font-size:12px; font-weight:600; color:var(--forest-muted);">Arrose ou rempote tes plantes en un geste.</p>
             </div>
           </div>
-          <button type="button" class="glass-pill" data-action="enable-notifs" style="padding:7px 11px; border-radius:999px; font-size:11px; font-weight:800;">
-            🔔 Alertes
+          <button type="button" class="glass-pill" data-action="enable-notifs" style="padding:7px 11px; border-radius:999px; font-size:11px; font-weight:800;" title="Exporter les rappels vers Apple Calendrier / Google Agenda (.ics)">
+            📅 Alertes .ics
           </button>
         </div>
 
@@ -2099,8 +2099,8 @@
           <button type="button" data-action="close-settings" style="width:30px; height:30px; border-radius:50%; background:#FFFFFF; font-weight:800;">✕</button>
         </div>
 
-        <div id="api-status-badge" style="padding:10px 12px; border-radius:16px; background:#E3F2E8; border:1px solid #B5DFC2; font-size:12px; font-weight:800; color:#1E4735; display:flex; align-items:center; justify-content:space-between; gap:8px;">
-          <span>Clé API Vertex AI Express pré-configurée et active ✨</span>
+        <div id="api-status-badge" style="padding:10px 12px; border-radius:16px; background:#FEF3C7; border:1px solid #FDE68A; font-size:12px; font-weight:800; color:#92400E; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span>Aucune clé API configurée — ajoute ta clé ci-dessous ⚙️</span>
         </div>
 
         <button type="button" id="btn-test-api" class="btn-soft" style="width:100%;" data-action="test-api">
@@ -3258,6 +3258,7 @@
           document.getElementById('gov-ico-xp').innerHTML = SvgAssets.clayXp();
           document.getElementById('gov-ico-syl').innerHTML = SvgAssets.clayBook();
 
+          this.syncApiKeyStatusBadge();
           this.bindEvents();
           this.renderAll();
         },
@@ -3335,7 +3336,7 @@
             } else if (act === 'sheet-repot') {
               if (this.activePlant && !this.activeIsScan) this.repotPlant(this.activePlant.id, true);
             } else if (act === 'enable-notifs') {
-              this.toast('Rappels d’arrosage actifs 🔔💧');
+              this.exportCareCalendarICS();
             } else if (act === 'toggle-scan-pro') {
               this.scanHighPrecision = !this.scanHighPrecision;
               const pill = document.getElementById('btn-scan-pro');
@@ -3473,6 +3474,7 @@
               document.getElementById('input-import-json').click();
             } else if (act === 'open-settings') {
               document.getElementById('set-apikey').value = SafeStorage.getItem('flora_v4_key') || '';
+              this.syncApiKeyStatusBadge();
               this.updateStorageStatusBadge();
               document.getElementById('settings-modal').classList.add('open');
             } else if (act === 'close-settings') {
@@ -3482,10 +3484,12 @@
             } else if (act === 'test-api') {
               this.testApiConnection();
             } else if (act === 'save-apikey') {
-              SafeStorage.setItem('flora_v4_key', document.getElementById('set-apikey').value.trim());
+              const newKey = document.getElementById('set-apikey').value.trim();
+              SafeStorage.setItem('flora_v4_key', newKey);
               SafeStorage.setItem('flora_v4_api_route', '');
+              this.syncApiKeyStatusBadge();
               document.getElementById('settings-modal').classList.remove('open');
-              this.toast('Clé API enregistrée ✨');
+              this.toast(newKey ? 'Clé API enregistrée ✨' : 'Clé API effacée');
             } else if (act === 'reset-all') {
               this.plants = JSON.parse(JSON.stringify(INITIAL_PLANTS));
               this.saveJSON('flora_v4_plants', this.plants);
@@ -3734,6 +3738,132 @@
             btn.disabled = false;
             btn.textContent = '🔌 Tester la connexion IA';
           }
+        },
+
+        syncApiKeyStatusBadge() {
+          const badge = document.getElementById('api-status-badge');
+          if (!badge) return;
+          const customKey = (SafeStorage.getItem('flora_v4_key') || '').trim();
+          const defaultKey = (typeof DEFAULT_GEMINI_API_KEY === 'string' ? DEFAULT_GEMINI_API_KEY : '').trim();
+          const activeKey = customKey || defaultKey;
+          if (!activeKey) {
+            badge.style.background = '#FEF3C7';
+            badge.style.borderColor = '#FDE68A';
+            badge.style.color = '#92400E';
+            badge.innerHTML = '<span>Aucune clé API configurée — ajoute ta clé ci-dessous ⚙️</span>';
+          } else if (customKey) {
+            badge.style.background = '#E3F2E8';
+            badge.style.borderColor = '#B5DFC2';
+            badge.style.color = '#1E4735';
+            badge.innerHTML = '<span>Clé API personnelle enregistrée et prête ✨</span>';
+          } else {
+            badge.style.background = '#E3F2E8';
+            badge.style.borderColor = '#B5DFC2';
+            badge.style.color = '#1E4735';
+            badge.innerHTML = '<span>Clé API pré-configurée et active ✨</span>';
+          }
+        },
+
+        exportCareCalendarICS() {
+          if (!Array.isArray(this.plants) || this.plants.length === 0) {
+            this.toast("Ajoute d'abord une plante à ton jardin 🌱");
+            return;
+          }
+
+          const pad = (n) => String(n).padStart(2, '0');
+          const formatICSDate = (date) =>
+            `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
+          const escapeICS = (str) =>
+            String(str || '')
+              .replace(/\\/g, '\\\\')
+              .replace(/;/g, '\\;')
+              .replace(/,/g, '\\,')
+              .replace(/\r?\n/g, '\\n');
+
+          const now = new Date();
+          const dtStamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
+
+          const events = [];
+
+          this.plants.forEach((plant) => {
+            const plantName = plant.commonName || plant.name || 'Plante';
+            const species = plant.scientificName || plant.species || 'Non précisée';
+            const roomLabel = plant.room ? ` (${plant.room})` : '';
+
+            // 1. Événement d'arrosage (09h00 avec alerte native)
+            const waterState = this.getWaterState(plant);
+            const nextWaterDate = new Date();
+            nextWaterDate.setDate(nextWaterDate.getDate() + Math.max(0, waterState.left));
+            const waterDateStr = formatICSDate(nextWaterDate);
+
+            const waterNotes = [
+              `Fréquence : tous les ${plant.wateringDays || 7} jours.`,
+              `Espèce : ${species}.`
+            ];
+            if (plant.waterText) waterNotes.push(`Conseil : ${plant.waterText}`);
+
+            events.push([
+              'BEGIN:VEVENT',
+              `UID:flora-water-${plant.id}-${waterDateStr}@floraenchanted`,
+              `DTSTAMP:${dtStamp}`,
+              `DTSTART:${waterDateStr}T090000`,
+              `DTEND:${waterDateStr}T091500`,
+              `SUMMARY:${escapeICS(`💧 Arroser ${plantName}${roomLabel}`)}`,
+              `DESCRIPTION:${escapeICS(waterNotes.join('\n'))}`,
+              'BEGIN:VALARM',
+              'TRIGGER:PT0M',
+              'ACTION:DISPLAY',
+              `DESCRIPTION:${escapeICS(`C'est l'heure d'arroser ${plantName} !`)}`,
+              'END:VALARM',
+              'END:VEVENT'
+            ].join('\r\n'));
+
+            // 2. Événement de rempotage (10h00 avec alerte native)
+            if (typeof this.getRepotState === 'function') {
+              const repotState = this.getRepotState(plant);
+              const nextRepotDate = new Date();
+              nextRepotDate.setDate(nextRepotDate.getDate() + Math.max(0, repotState.daysLeft));
+              const repotDateStr = formatICSDate(nextRepotDate);
+
+              events.push([
+                'BEGIN:VEVENT',
+                `UID:flora-repot-${plant.id}-${repotDateStr}@floraenchanted`,
+                `DTSTAMP:${dtStamp}`,
+                `DTSTART:${repotDateStr}T100000`,
+                `DTEND:${repotDateStr}T103000`,
+                `SUMMARY:${escapeICS(`🪴 Rempoter ${plantName}${roomLabel}`)}`,
+                `DESCRIPTION:${escapeICS(`Vérifier les racines et renouveler le substrat de ${plantName} (${species}).`)}`,
+                'BEGIN:VALARM',
+                'TRIGGER:PT0M',
+                'ACTION:DISPLAY',
+                `DESCRIPTION:${escapeICS(`Rempotage prévu aujourd'hui pour ${plantName} !`)}`,
+                'END:VALARM',
+                'END:VEVENT'
+              ].join('\r\n'));
+            }
+          });
+
+          const icsContent = [
+            'BEGIN:VCALENDAR',
+            'VERSION:2.0',
+            'PRODID:-//Flora Enchanted//Botanical Care//FR',
+            'CALSCALE:GREGORIAN',
+            'METHOD:PUBLISH',
+            ...events,
+            'END:VCALENDAR'
+          ].join('\r\n');
+
+          const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = 'flora-soins-plantes.ics';
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+          this.toast('Calendrier .ics prêt ! Ouvre-le pour ajouter les alertes 📅');
         },
 
         getWaterState(p) {
