@@ -2099,7 +2099,7 @@
           <button type="button" data-action="close-settings" style="width:30px; height:30px; border-radius:50%; background:#FFFFFF; font-weight:800;">✕</button>
         </div>
 
-        <div id="api-status-badge" style="padding:10px 12px; border-radius:16px; background:#FEF3C7; border:1px solid #FDE68A; font-size:12px; font-weight:800; color:#92400E; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <div id="api-status-badge" style="padding:10px 12px; border-radius:16px; background:#FEF3C7; border:1px solid #FDE68A; font-size:12px; font-weight:800; color:#92400E; display:flex; align-items:center; justify-content:space-between; gap:8px; line-height:1.4; word-break:break-word;">
           <span>Aucune clé API configurée — ajoute ta clé ci-dessous ⚙️</span>
         </div>
 
@@ -2543,8 +2543,12 @@
       // =========================================================================
       // 4. ROUTEUR IA MULTIMODAL (PRO / FLASH + MEDIA_RESOLUTION_HIGH + SAISON)
       // =========================================================================
-      const GEMINI_MODELS_FAST = ['gemini-2.5-flash', 'gemini-3.5-flash', 'gemini-2.5-flash-lite'];
-      const GEMINI_MODELS_PRO = ['gemini-2.5-pro', 'gemini-3.1-pro-preview', 'gemini-2.5-flash', 'gemini-3.5-flash'];
+      const GEMINI_MODELS_FAST = ['gemini-3.6-flash', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+      const GEMINI_MODELS_PRO = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash'];
+
+      function sanitizeApiKey(raw) {
+        return String(raw || '').replace(/^[\s"'`\u200B-\u200D\uFEFF]+|[\s"'`\u200B-\u200D\uFEFF]+$/g, '');
+      }
 
       function getSeasonalBotanicalContext() {
         const now = new Date();
@@ -2650,9 +2654,29 @@
         required: ['ok', 'message']
       };
 
+      function isApiKeyAuthError(status, rawMsg) {
+        if (status === 401 || status === 403) return true;
+        const msg = String(rawMsg || '');
+        return /API[_ ]?KEY|api key not valid|invalid api key|PERMISSION_DENIED|UNAUTHENTICATED|credentials|billed|billing|quota project|service[_ ]disabled/i.test(msg);
+      }
+
       function formatApiErrorFr(status, rawMsg, label) {
-        if (status === 400 || status === 401 || status === 403) {
-          return `Clé API refusée par ${label} (vérifie la clé dans Réglages).`;
+        const msg = String(rawMsg || '').trim();
+        if (/API_KEY_HTTP_REFERRER_BLOCKED|referer|referrer/i.test(msg)) {
+          return `Clé bloquée par restriction de domaine HTTP sur ${label} (passe les restrictions sur « Aucune » dans Google Cloud).`;
+        }
+        if (/API_KEY_SERVICE_BLOCKED|SERVICE_DISABLED|has not been used in project|is disabled/i.test(msg)) {
+          return `API non activée sur le projet Google Cloud associé à cette clé (${label}).`;
+        }
+        if (/billing|billed/i.test(msg)) {
+          return `Facturation requise sur le projet Google Cloud pour utiliser ${label}.`;
+        }
+        if (status === 401 || status === 403 || (status === 400 && isApiKeyAuthError(status, msg))) {
+          const detail = msg ? ` — ${msg.slice(0, 95)}` : '';
+          return `Clé API refusée par ${label}${detail}`;
+        }
+        if (status === 400) {
+          return `Requête rejetée par ${label} : ${msg ? msg.slice(0, 130) : 'paramètre non supporté'}`;
         }
         if (status === 404) {
           return `Modèle IA temporairement indisponible sur ${label}.`;
@@ -2663,7 +2687,7 @@
         if (status >= 500) {
           return 'Les serveurs Google IA sont momentanément surchargés.';
         }
-        return `${label} (HTTP ${status}) : ${String(rawMsg || '').slice(0, 110)}`;
+        return `${label} (HTTP ${status}) : ${msg.slice(0, 110)}`;
       }
 
       async function fetchWithTimeout(url, options, timeoutMs = 45000) {
@@ -2677,7 +2701,7 @@
             timeoutErr.isTimeout = true;
             throw timeoutErr;
           }
-          throw new Error('Connexion impossible (réseau coupé ou clé restreinte).');
+          throw new Error('Connexion impossible (réseau coupé, CORS ou clé restreinte).');
         } finally {
           clearTimeout(timer);
         }
@@ -2688,8 +2712,8 @@
           throw new Error('Tu es hors ligne — active internet pour utiliser l’IA.');
         }
 
-        const customKey = (SafeStorage.getItem('flora_v4_key') || '').trim();
-        const apiKey = customKey || DEFAULT_GEMINI_API_KEY;
+        const customKey = sanitizeApiKey(SafeStorage.getItem('flora_v4_key'));
+        const apiKey = customKey || sanitizeApiKey(DEFAULT_GEMINI_API_KEY);
         if (!apiKey) {
           throw new Error('Aucune clé API : ajoute-la dans Réglages ⚙️');
         }
@@ -2728,7 +2752,8 @@
 
         const GL = 'https://generativelanguage.googleapis.com/v1beta/models';
         const VX = 'https://aiplatform.googleapis.com/v1/publishers/google/models';
-        const bases = apiKey.startsWith('AQ.') ? [GL, VX] : [GL];
+        const isAqKey = apiKey.startsWith('AQ.');
+        const bases = isAqKey ? [VX, GL] : [GL, VX];
         const modelList = usePro ? GEMINI_MODELS_PRO : GEMINI_MODELS_FAST;
 
         const candidates = [];
@@ -2741,7 +2766,7 @@
           }
         } catch (_) {}
 
-        if (cached && cached.base && cached.model) {
+        if (cached && cached.base && cached.model && bases.includes(cached.base) && modelList.includes(cached.model)) {
           candidates.push({ base: cached.base, model: cached.model });
         }
         for (const base of bases) {
@@ -2754,15 +2779,16 @@
 
         const skippedBases = new Set();
         let lastErrorMsg = 'Aucun modèle IA disponible.';
+        let busyErrorMsg = '';
 
         for (const { base, model } of candidates) {
           if (skippedBases.has(base)) continue;
           const isVertex = base === VX;
           const label = isVertex ? 'Vertex AI' : 'Gemini API';
-          const url = isVertex
+          let url = isVertex
             ? `${base}/${model}:generateContent?key=${encodedKey}`
             : `${base}/${model}:generateContent`;
-          const headers = isVertex
+          let headers = isVertex
             ? { 'Content-Type': 'application/json' }
             : { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey };
 
@@ -2784,8 +2810,9 @@
           const reqTimeout = options.timeoutMs || (usePro ? 65000 : 45000);
           let resp = null;
           let timedOutOnModel = false;
+          let triedHeaderAuth = false;
 
-          for (let attempt = 0; attempt < 2; attempt++) {
+          for (let attempt = 0; attempt < 4; attempt++) {
             try {
               resp = await fetchWithTimeout(
                 url,
@@ -2813,8 +2840,26 @@
                 activePayload = { ...activePayload, generationConfig: restCfg };
                 continue;
               }
+              if (/responseSchema|response_schema|schema/i.test(errProbe) && activePayload.generationConfig.responseSchema) {
+                const { responseSchema, ...restCfg } = activePayload.generationConfig;
+                activePayload = { ...activePayload, generationConfig: restCfg };
+                continue;
+              }
+              if (/systemInstruction|system_instruction/i.test(errProbe) && activePayload.systemInstruction) {
+                const { systemInstruction, ...restPayload } = activePayload;
+                activePayload = restPayload;
+                continue;
+              }
             }
-            if (resp.ok || ![429, 500, 502, 503, 504].includes(resp.status) || attempt === 1) {
+
+            if (isVertex && [401, 403].includes(resp.status) && !triedHeaderAuth) {
+              triedHeaderAuth = true;
+              url = `${base}/${model}:generateContent`;
+              headers = { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey };
+              continue;
+            }
+
+            if (resp.ok || ![500, 502, 503, 504].includes(resp.status) || attempt >= 1) {
               break;
             }
             await new Promise(r => setTimeout(r, 1500));
@@ -2832,10 +2877,16 @@
             lastErrorMsg = formatApiErrorFr(resp.status, rawMsg, label);
 
             if (resp.status === 404) continue;
-            if ([400, 401, 403].includes(resp.status)) {
+            // Quota atteint ou serveur surchargé : on passe au modèle suivant
+            if ([429, 500, 502, 503, 504].includes(resp.status)) {
+              busyErrorMsg = lastErrorMsg;
+              continue;
+            }
+            if (isApiKeyAuthError(resp.status, rawMsg)) {
               skippedBases.add(base);
               continue;
             }
+            if (resp.status === 400) continue;
             throw new Error(lastErrorMsg);
           }
 
@@ -2855,7 +2906,7 @@
           return parsed;
         }
 
-        throw new Error(lastErrorMsg);
+        throw new Error(busyErrorMsg || lastErrorMsg);
       }
 
       // =========================================================================
@@ -3516,12 +3567,18 @@
             } else if (act === 'test-api') {
               this.testApiConnection();
             } else if (act === 'save-apikey') {
-              const newKey = document.getElementById('set-apikey').value.trim();
+              const inputEl = document.getElementById('set-apikey');
+              const newKey = sanitizeApiKey(inputEl.value);
+              inputEl.value = newKey;
               SafeStorage.setItem('flora_v4_key', newKey);
               SafeStorage.setItem('flora_v4_api_route', '');
               this.syncApiKeyStatusBadge();
-              document.getElementById('settings-modal').classList.remove('open');
-              this.toast(newKey ? 'Clé API enregistrée ✨' : 'Clé API effacée');
+              if (newKey) {
+                this.toast('Clé API enregistrée — vérification... ✨');
+                this.testApiConnection();
+              } else {
+                this.toast('Clé API effacée');
+              }
             } else if (act === 'reset-all') {
               this.plants = JSON.parse(JSON.stringify(INITIAL_PLANTS));
               this.saveJSON('flora_v4_plants', this.plants);
@@ -3778,8 +3835,8 @@
         syncApiKeyStatusBadge() {
           const badge = document.getElementById('api-status-badge');
           if (!badge) return;
-          const customKey = (SafeStorage.getItem('flora_v4_key') || '').trim();
-          const defaultKey = (typeof DEFAULT_GEMINI_API_KEY === 'string' ? DEFAULT_GEMINI_API_KEY : '').trim();
+          const customKey = sanitizeApiKey(SafeStorage.getItem('flora_v4_key'));
+          const defaultKey = sanitizeApiKey(typeof DEFAULT_GEMINI_API_KEY === 'string' ? DEFAULT_GEMINI_API_KEY : '');
           const activeKey = customKey || defaultKey;
           if (!activeKey) {
             badge.style.background = '#FEF3C7';
