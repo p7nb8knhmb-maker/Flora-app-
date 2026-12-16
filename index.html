@@ -2553,7 +2553,7 @@
       // =========================================================================
       // 4. ROUTEUR IA MULTIMODAL (PRO / FLASH + MEDIA_RESOLUTION_HIGH + SAISON)
       // =========================================================================
-      const GEMINI_MODELS_FAST = ['gemini-3.6-flash', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+      const GEMINI_MODELS_FAST = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-4-hydrogen', 'gemini-3.8-flash'];
       const GEMINI_MODELS_PRO = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash'];
 
       function sanitizeApiKey(raw) {
@@ -2808,9 +2808,10 @@
         const skippedBases = new Set();
         let lastErrorMsg = 'Aucun modèle IA disponible.';
         let busyErrorMsg = '';
+        const busyModels = new Set();
 
         for (const { base, model } of candidates) {
-          if (skippedBases.has(base)) continue;
+          if (skippedBases.has(base) || busyModels.has(model)) continue;
           const isVertex = base === VX;
           const label = isVertex ? 'Vertex AI' : 'Gemini API';
           let url = isVertex
@@ -2825,6 +2826,8 @@
             genCfg.thinkingConfig = { thinkingBudget: fastPing ? 128 : 1024 };
           } else if (/^gemini-2\.5-flash/i.test(model)) {
             genCfg.thinkingConfig = { thinkingBudget: 0 };
+          } else if (/^gemini-[34]/.test(model) && !usePro) {
+            genCfg.thinkingConfig = { thinkingLevel: 'low' };
           }
 
           let activePayload = {
@@ -2835,7 +2838,7 @@
             activePayload.systemInstruction = { parts: [{ text: options.systemInstruction }] };
           }
 
-          const reqTimeout = options.timeoutMs || (usePro ? 65000 : 45000);
+          const reqTimeout = options.timeoutMs || (usePro ? 35000 : 20000);
           let resp = null;
           let timedOutOnModel = false;
           let triedHeaderAuth = false;
@@ -2858,7 +2861,7 @@
 
             if (resp.status === 400 && activePayload.generationConfig) {
               const errProbe = await resp.clone().text().catch(() => '');
-              if (/thinkingConfig|thinking_budget|thinkingBudget/i.test(errProbe) && activePayload.generationConfig.thinkingConfig) {
+              if (/thinking/i.test(errProbe) && activePayload.generationConfig.thinkingConfig) {
                 const { thinkingConfig, ...restCfg } = activePayload.generationConfig;
                 activePayload = { ...activePayload, generationConfig: restCfg };
                 continue;
@@ -2887,13 +2890,15 @@
               continue;
             }
 
-            if (resp.ok || ![500, 502, 503, 504].includes(resp.status) || attempt >= 1) {
+            if (resp.ok || true) {
               break;
             }
-            await new Promise(r => setTimeout(r, 1500));
+            
           }
 
           if (timedOutOnModel || !resp) {
+            busyModels.add(model);
+            busyErrorMsg = lastErrorMsg;
             SafeStorage.setItem('flora_v4_api_route', '');
             continue;
           }
@@ -2907,6 +2912,7 @@
             if (resp.status === 404) continue;
             // Quota atteint ou serveur surchargé : on passe au modèle suivant
             if ([429, 500, 502, 503, 504].includes(resp.status)) {
+              busyModels.add(model);
               busyErrorMsg = lastErrorMsg;
               continue;
             }
@@ -4851,10 +4857,15 @@
                   'environment vaut "Intérieur" ou "Extérieur" ; difficulty vaut "Très facile", "Facile", "Intermédiaire" ou "Exigeante".',
                   contextLines.join(' ')
                 ].join(' ');
-                parsed = await callGeminiVision(textPrompt, null, 'image/jpeg', {
-                  systemInstruction: sysPrompt,
-                  responseSchema: PLANT_SCAN_SCHEMA
-                });
+                try {
+                  parsed = await callGeminiVision(textPrompt, null, 'image/jpeg', {
+                    systemInstruction: sysPrompt,
+                    responseSchema: PLANT_SCAN_SCHEMA
+                  });
+                } catch (err) {
+                  alert(`Plante reconnue : ${best.commonName} (${best.scientificName}), ${best.probability} %.\n\nFiche indisponible pour le moment : ${err.message}`);
+                  return;
+                }
                 if (!ctxNote) {
                   sheets[cacheKey] = parsed;
                   SafeStorage.setItem('flora_v4_sheets', JSON.stringify(sheets));
