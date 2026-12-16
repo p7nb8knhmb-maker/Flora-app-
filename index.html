@@ -2116,6 +2116,15 @@
           <button type="button" class="btn-flora" data-action="save-apikey">Enregistrer la clé</button>
         </div>
 
+        <div style="border-top:1px solid rgba(42,92,69,0.08); padding-top:8px; display:flex; flex-direction:column; gap:6px;">
+          <label for="set-plantnet-key" style="font-size:11.5px; font-weight:700; color:var(--forest-muted);">
+            Clé Pl@ntNet (identification des plantes) :
+          </label>
+          <input type="password" id="set-plantnet-key" placeholder="Clé my.plantnet.org"
+                 style="width:100%; padding:11px 13px; border-radius:14px; background:#FFFFFF; border:1px solid var(--sage-border); font-size:13px; font-weight:700; outline:none;" />
+          <button type="button" class="btn-flora" data-action="save-plantnet">Enregistrer la clé Pl@ntNet</button>
+        </div>
+
         <div style="border-top:1px solid rgba(42,92,69,0.08); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
           <div id="db-status-badge" style="padding:9px 12px; border-radius:14px; background:rgba(255,255,255,0.88); border:1px solid var(--sage-border); font-size:11.5px; font-weight:800; color:var(--forest); text-align:center;">
             💾 IndexedDB · 3 plantes · 0 photo
@@ -2251,7 +2260,8 @@
             'flora_v4_acad',
             'flora_v4_welcomed',
             'flora_v4_key',
-            'flora_v4_api_route'
+            'flora_v4_api_route',
+            'flora_v4_plantnet_key'
           ];
           try {
             keysToMigrate.forEach((k) => {
@@ -2705,6 +2715,24 @@
         } finally {
           clearTimeout(timer);
         }
+      }
+
+      async function identifyWithPlantNet(photos, key) {
+        const form = new FormData();
+        photos.slice(0, 5).forEach((ph, i) => {
+          const bytes = Uint8Array.from(atob(ph.aiB64), c => c.charCodeAt(0));
+          form.append('images', new Blob([bytes], { type: 'image/jpeg' }), `photo${i}.jpg`);
+        });
+        const url = `https://my-api.plantnet.org/v2/identify/all?lang=fr&nb-results=3&api-key=${encodeURIComponent(key)}`;
+        const resp = await fetchWithTimeout(url, { method: 'POST', body: form }, 15000);
+        if (!resp.ok) throw new Error(`Pl@ntNet HTTP ${resp.status}`);
+        const data = await resp.json();
+        return (data.results || []).map(r => ({
+          scientificName: r.species.scientificNameWithoutAuthor,
+          commonName: (r.species.commonNames || [])[0] || r.species.scientificNameWithoutAuthor,
+          family: r.species.family?.scientificNameWithoutAuthor || '',
+          probability: Math.round(r.score * 100)
+        }));
       }
 
       async function callGeminiVision(prompt, imagesInput = null, mimeType = 'image/jpeg', options = {}) {
@@ -3557,6 +3585,7 @@
               document.getElementById('input-import-json').click();
             } else if (act === 'open-settings') {
               document.getElementById('set-apikey').value = SafeStorage.getItem('flora_v4_key') || '';
+              document.getElementById('set-plantnet-key').value = SafeStorage.getItem('flora_v4_plantnet_key') || '';
               this.syncApiKeyStatusBadge();
               this.updateStorageStatusBadge();
               document.getElementById('settings-modal').classList.add('open');
@@ -3566,6 +3595,9 @@
               if (e.target === btn) document.getElementById('settings-modal').classList.remove('open');
             } else if (act === 'test-api') {
               this.testApiConnection();
+            } else if (act === 'save-plantnet') {
+              SafeStorage.setItem('flora_v4_plantnet_key', sanitizeApiKey(document.getElementById('set-plantnet-key').value));
+              this.toast('Clé Pl@ntNet enregistrée 🌿');
             } else if (act === 'save-apikey') {
               const inputEl = document.getElementById('set-apikey');
               const newKey = sanitizeApiKey(inputEl.value);
@@ -4788,11 +4820,70 @@
               label: ph.label
             }));
 
-            const parsed = await callGeminiVision(prompt, imagesPayload, 'image/jpeg', {
-              systemInstruction: sysPrompt,
-              responseSchema: PLANT_SCAN_SCHEMA,
-              usePro
-            });
+            const secs = t => ((performance.now() - t) / 1000).toFixed(1);
+            const pnKey = sanitizeApiKey(SafeStorage.getItem('flora_v4_plantnet_key'));
+            let matches = [];
+            let timing = '';
+            if (pnKey) {
+              const t0 = performance.now();
+              try {
+                matches = await identifyWithPlantNet(this.scanPhotos, pnKey);
+                timing = `Pl@ntNet ${secs(t0)} s · `;
+              } catch (err) {
+                console.warn('Pl@ntNet :', err.message);
+                this.toast('Pl@ntNet indisponible, analyse par Gemini');
+              }
+            }
+
+            let parsed;
+            const best = matches[0];
+            const t1 = performance.now();
+            if (best && best.probability >= 50) {
+              loader.textContent = `🌿 ${best.commonName} (${best.probability} %) — préparation de la fiche...`;
+              const cacheKey = [best.scientificName, new Date().getMonth(), this.scanCtxLocation, ctxRoom].join('|');
+              let sheets = {};
+              try { sheets = JSON.parse(SafeStorage.getItem('flora_v4_sheets') || '{}'); } catch (_) {}
+              parsed = !ctxNote && sheets[cacheKey];
+              if (!parsed) {
+                const textPrompt = [
+                  `La plante a été identifiée par Pl@ntNet : ${best.scientificName} (${best.commonName}), famille ${best.family}.`,
+                  'Rédige sa fiche d’entretien en français. Aucune photo n’est fournie : ne commente pas son état de santé.',
+                  'environment vaut "Intérieur" ou "Extérieur" ; difficulty vaut "Très facile", "Facile", "Intermédiaire" ou "Exigeante".',
+                  contextLines.join(' ')
+                ].join(' ');
+                parsed = await callGeminiVision(textPrompt, null, 'image/jpeg', {
+                  systemInstruction: sysPrompt,
+                  responseSchema: PLANT_SCAN_SCHEMA
+                });
+                if (!ctxNote) {
+                  sheets[cacheKey] = parsed;
+                  SafeStorage.setItem('flora_v4_sheets', JSON.stringify(sheets));
+                }
+                timing += `fiche ${secs(t1)} s`;
+              } else {
+                timing += 'fiche en mémoire';
+              }
+              parsed = {
+                ...parsed,
+                isPlant: true,
+                commonName: best.commonName,
+                scientificName: best.scientificName,
+                family: best.family || parsed.family,
+                confidence: best.probability,
+                candidates: matches.map(m => ({ ...m, distinguishingFeature: m.family })),
+                visualClues: ['Identification par Pl@ntNet'],
+                healthStatus: 'healthy',
+                healthLabel: 'Santé non analysée'
+              };
+            } else {
+              parsed = await callGeminiVision(prompt, imagesPayload, 'image/jpeg', {
+                systemInstruction: sysPrompt,
+                responseSchema: PLANT_SCAN_SCHEMA,
+                usePro
+              });
+              timing += `Gemini (photos) ${secs(t1)} s`;
+            }
+            this.toast(timing);
 
             if (parsed.isPlant === false) {
               this.toast('Aucune plante reconnue sur cette photo — cadre le feuillage de plus près 🌿');
